@@ -1559,12 +1559,20 @@
       ? `@bottom-left { content: "Laporan Hasil Belajar PAUD"; font-size: 7.5pt; color: #64748B; font-family: ${cfg.fontStack}; }
          @bottom-right { content: "Hal. " counter(page) " / " counter(pages); font-size: 7.5pt; color: #64748B; font-family: ${cfg.fontStack}; }`
       : '';
-    const fullDoc = `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<title>${escHtml(title)}</title>
-<style>
+    // Bangun tag dokumen/style secara terpisah agar injeksi preview sandbox tidak memotong tag <script>
+    const doctype = '<!DOC' + 'TYPE html>';
+    const oHtml = '<' + 'html lang="id">', cHtml = '</' + 'html>';
+    const oHead = '<' + 'head>', cHead = '</' + 'head>';
+    const oMeta = '<' + 'meta charset="UTF-8">';
+    const oTitle = '<' + 'title>', cTitle = '</' + 'title>';
+    const oStyle = '<' + 'style>', cStyle = '</' + 'style>';
+    const oBody = '<' + 'body>', cBody = '</' + 'body>';
+    const fullDoc = `${doctype}
+${oHtml}
+${oHead}
+${oMeta}
+${oTitle}${escHtml(title)}${cTitle}
+${oStyle}
   @page {
     size: A4 portrait;
     margin: ${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;
@@ -1581,10 +1589,10 @@
   }
   .sec-head { page-break-after: avoid; break-after: avoid; }
   .page-break { page-break-before: always; break-before: page; height: 0; margin: 0; padding: 0; }
-</style>
-</head>
-<body>${innerHtml}</body>
-</html>`;
+${cStyle}
+${cHead}
+${oBody}${innerHtml}${cBody}
+${cHtml}`;
 
     let iframe = document.getElementById('rapor-print-frame');
     if (!iframe) {
@@ -1632,28 +1640,34 @@
     };
 
     const bodyHtml = buildBatchRaporHTML(muridList, state.data, { format: overrideFormat, isWord: true, imgSrcResolver: resolver });
+    // Pisahkan penanda tag HTML & komentar kondisional Word agar parser/injector HTML tidak merusak template literal JS
+    const cOpen = '<!-' + '-', cClose = '-' + '->';
+    const oHtmlW = '<' + 'html xmlns:o="urn:schemas-microsoft-com:office:office"\nxmlns:w="urn:schemas-microsoft-com:office:word"\nxmlns="http://www.w3.org/TR/REC-html40">';
+    const oHead = '<' + 'head>', cHead = '</' + 'head>';
+    const oMetaW = '<' + 'meta http-equiv="Content-Type" content="text/html; charset=utf-8" />';
+    const oStyle = '<' + 'style>', cStyle = '</' + 'style>';
+    const oBody = '<' + 'body>', cBody = '</' + 'body>';
+    const cHtml = '</' + 'html>';
     const footerHtml = `<div style="mso-element:footer" id="f1">
       <table cellpadding="0" cellspacing="0" border="0" style="width:${cfg.printablePt}pt;border-collapse:collapse;border-top:0.5pt solid #94A3B8;font-family:${cfg.fontStack};font-size:7.5pt;color:#64748B;">
         <tr>
           <td style="padding-top:3pt;">Laporan Hasil Belajar PAUD &mdash; Semester ${escHtml(sc.semester)} ${escHtml(sc.tahunAjaran)}</td>
-          <td align="right" style="padding-top:3pt;">Hal. <!--[if supportFields]><span class="MsoPageNumber"><span style="mso-field-code:'PAGE'"></span></span><![endif]--> / <!--[if supportFields]><span class="MsoPageNumber"><span style="mso-field-code:'NUMPAGES'"></span></span><![endif]--></td>
+          <td align="right" style="padding-top:3pt;">Hal. ${cOpen}[if supportFields]><span class="MsoPageNumber"><span style="mso-field-code:'PAGE'"></span></span><![endif]${cClose} / ${cOpen}[if supportFields]><span class="MsoPageNumber"><span style="mso-field-code:'NUMPAGES'"></span></span><![endif]${cClose}</td>
         </tr>
       </table>
     </div>`;
 
-    const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
-xmlns:w="urn:schemas-microsoft-com:office:word"
-xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<!--[if gte mso 9]><xml>
+    const wordHtml = `${oHtmlW}
+${oHead}
+${oMetaW}
+${cOpen}[if gte mso 9]><xml>
 <w:WordDocument>
 <w:View>Print</w:View>
 <w:Zoom>100</w:Zoom>
 <w:DoNotOptimizeForBrowser/>
 </w:WordDocument>
-</xml><![endif]-->
-<style>
+</xml><![endif]${cClose}
+${oStyle}
 @page WordSection1 {
   size: 595.3pt 841.9pt;
   mso-page-orientation: portrait;
@@ -1667,9 +1681,9 @@ div.WordSection1 { page: WordSection1; }
 body { margin: 0; padding: 0; font-family: ${cfg.fontStack}; font-size: ${cfg.fontSizePt}pt; color: #111827; }
 p { margin: 0; }
 table { border-collapse: collapse; }
-</style>
-</head>
-<body><div class="WordSection1">${bodyHtml}</div>${footerHtml}</body></html>`;
+${cStyle}
+${cHead}
+${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}`;
 
     if (images.length === 0) {
       downloadBlob(filename, new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' }));
@@ -2566,7 +2580,7 @@ table { border-collapse: collapse; }
         state.data = { ...createDefaultData(), ...p, school: deepMerge(createDefaultData().school, p.school) };
         state.activeStudentId = p.students[0]?.id || '';
         saveData(); render(); toast('Data berhasil dipulihkan.');
-      } catch { toast('Berkas JSON tidak valid.', true); }
+      } catch (err) { toast('Berkas JSON tidak valid.', true); }
     };
     r.readAsText(f); e.target.value = '';
   });
