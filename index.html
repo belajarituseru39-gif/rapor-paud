@@ -1,0 +1,3159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruang Kelas PAUD — Administrasi Asesmen &amp; Rapor Fase Fondasi</title>
+<style>
+  /* ================= DESIGN TOKENS ================= */
+  :root {
+    --primary: #0F766E;
+    --primary-hover: #115E59;
+    --primary-soft: #F0FDFA;
+    --primary-border: #99F6E4;
+    --primary-mid: #14B8A6;
+    --amber: #D97706;
+    --amber-hover: #B45309;
+    --amber-soft: #FFFBEB;
+    --amber-border: #FDE68A;
+    --danger: #DC2626;
+    --danger-soft: #FEF2F2;
+    --danger-border: #FECACA;
+    --info: #0369A1;
+    --info-soft: #F0F9FF;
+    --info-border: #BAE6FD;
+    --bg: #F4F7F6;
+    --surface: #FFFFFF;
+    --surface-2: #F8FAFC;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #1E293B;
+    --text-muted: #475569;
+    --text-soft: #64748B;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sidebar-w: 274px;
+    --header-h: 62px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* IFP (Interactive Flat Panel) Touch Mode */
+  body[data-display="ifp"] { font-size: 16.5px; }
+  body[data-display="ifp"] .btn { padding: 11px 18px; font-size: 15px; }
+  body[data-display="ifp"] .nav-item { padding: 13px 14px; font-size: 15.5px; }
+  body[data-display="ifp"] input,
+  body[data-display="ifp"] select,
+  body[data-display="ifp"] textarea { padding: 11px 13px; font-size: 15.5px; }
+  body[data-display="ifp"] .card { padding: 22px; }
+  body[data-display="ifp"] .seg-btn { padding: 11px 16px; font-size: 15px; }
+
+  /* ================= LAYOUT ================= */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  #sidebar {
+    width: var(--sidebar-w);
+    flex: 0 0 var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 40;
+    transition: transform .22s ease;
+  }
+  .brand {
+    padding: 15px 16px 13px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-logo {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25);
+  }
+  .brand-text h1 {
+    margin: 0; font-size: 15.5px; font-weight: 800; color: var(--text);
+    line-height: 1.2; letter-spacing: -.015em;
+  }
+  .brand-text p {
+    margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted);
+    line-height: 1.2;
+  }
+
+  .sb-mode-box {
+    margin: 12px 12px 4px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sb-mode-box.integrated {
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+  }
+  .sb-mode-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .sb-mode-val { font-size: 12.5px; font-weight: 800; color: var(--primary); }
+  .sb-mode-box.integrated .sb-mode-val { color: var(--amber-hover); }
+
+  .nav-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+  }
+  .nav-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--text-soft);
+    padding: 4px 10px 7px;
+    text-transform: uppercase;
+  }
+  #nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: .82; }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary-border);
+    font-weight: 700;
+  }
+  .nav-item.active svg { opacity: 1; stroke: var(--primary); }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 11px 12px;
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .storage-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 10px;
+  }
+  .storage-status {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11.5px; font-weight: 700; color: var(--text);
+  }
+  .dot-green {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.18);
+    flex-shrink: 0;
+  }
+  .storage-note { font-size: 10.5px; color: var(--text-soft); margin: 2px 0 8px; }
+  .storage-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .storage-actions .btn { padding: 6px 6px; font-size: 11px; justify-content: center; }
+
+  .teacher-card { display: flex; align-items: center; gap: 9px; padding: 2px 2px 0; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--primary);
+    color: #fff; font-weight: 700; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .teacher-info { min-width: 0; }
+  .teacher-name {
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .teacher-role {
+    font-size: 11px; color: var(--text-soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  #menu-shade {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, .42);
+    z-index: 35;
+  }
+
+  .workspace {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header.topbar {
+    position: sticky; top: 0; z-index: 25;
+    min-height: var(--header-h);
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #menu-toggle {
+    display: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    width: 36px; height: 36px;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .breadcrumb {
+    font-size: 13px; color: var(--text-soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .breadcrumb strong { color: var(--text); font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px; font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  #save-status.saved { color: #065F46; background: #ECFDF5; border-color: #A7F3D0; }
+  #save-status.saving { color: var(--amber-hover); background: var(--amber-soft); border-color: var(--amber-border); }
+  #period-pill { color: var(--primary); background: var(--primary-soft); border-color: var(--primary-border); }
+
+  main#main {
+    flex: 1;
+    padding: 22px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  footer.app-footer {
+    border-top: 1px solid var(--border);
+    padding: 13px 22px;
+    font-size: 12px;
+    color: var(--text-soft);
+    text-align: center;
+    background: var(--surface);
+  }
+
+  /* ================= PRIMITIVES ================= */
+  .page-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .page-head h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.018em; color: var(--text); }
+  .page-head p { margin: 3px 0 0; font-size: 13px; color: var(--text-muted); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card + .card { margin-top: 15px; }
+  .card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    margin: 0 0 12px;
+    font-size: 15px; font-weight: 700; color: var(--text);
+  }
+
+  .grid { display: grid; gap: 14px; }
+  .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: background .14s, border-color .14s, color .14s, transform .06s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); border-color: #94A3B8; }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-amber { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .btn-amber:hover { background: var(--amber-hover); border-color: var(--amber-hover); }
+  .btn-soft { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+  .btn-soft:hover { background: #CCFBF1; }
+  .btn-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+  .btn-danger:hover { background: #FEE2E2; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+  .btn-xs { padding: 4px 8px; font-size: 11.5px; }
+  .btn.active-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-teal { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+  .badge-amber { background: var(--amber-soft); color: var(--amber-hover); border-color: var(--amber-border); }
+  .badge-gray { background: #F1F5F9; color: var(--text-muted); border-color: var(--border); }
+  .badge-blue { background: var(--info-soft); color: var(--info); border-color: var(--info-border); }
+  .badge-red { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+  .badge-green { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+
+  /* Format Banner */
+  .format-banner {
+    background: linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 65%, #FFFBEB 100%);
+    border: 1.5px solid var(--primary-border);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .format-banner.integrated {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 65%, #F0FDFA 100%);
+    border-color: var(--amber-border);
+  }
+  .format-banner h3 { margin: 0 0 3px; font-size: 15px; font-weight: 800; color: var(--text); }
+  .format-banner p { margin: 0; font-size: 12.5px; color: var(--text-muted); max-width: 680px; }
+
+  /* Segmented Switch */
+  .seg-switch {
+    display: inline-flex;
+    background: #E2E8F0;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s, color .15s, box-shadow .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgba(15,23,42,.12);
+  }
+  .seg-btn.active.amber { color: var(--amber-hover); }
+
+  /* Visual Radio Cards for Report Format */
+  .format-card {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color .16s, background .16s, box-shadow .16s;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .format-card:hover { border-color: var(--border-strong); }
+  .format-card.selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 4px 14px rgba(15,118,110,.09);
+  }
+  .format-card.selected.amber {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    box-shadow: 0 4px 14px rgba(217,119,6,.09);
+  }
+  .mini-sheet {
+    background: #fff;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 8px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .mini-bar { height: 7px; border-radius: 3px; background: #CBD5E1; }
+  .mini-block {
+    border-radius: 4px; padding: 4px 6px;
+    font-size: 9.5px; font-weight: 700;
+  }
+  .mini-block.cp { background: #CCFBF1; color: #0F766E; border: 1px solid #99F6E4; }
+  .mini-block.coco { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  .mini-block.mix { background: linear-gradient(90deg, #CCFBF1 0%, #CCFBF1 68%, #FEF3C7 68%, #FEF3C7 100%); color: #1E293B; border: 1px solid #99F6E4; }
+
+  /* KPI Cards */
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.15; margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--text-soft); margin-top: 3px; }
+  .kpi-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--primary-soft); color: var(--primary);
+    flex-shrink: 0;
+  }
+  .kpi-icon.amber { background: var(--amber-soft); color: var(--amber); }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .tab {
+    border: none; background: transparent;
+    padding: 9px 14px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+
+  /* Forms */
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .field .hint { font-size: 11px; color: var(--text-soft); }
+  input[type="text"], input[type="number"], input[type="date"], input[type="tel"], input[type="email"],
+  select, textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit; font-size: 13.5px;
+    outline: none;
+    transition: border-color .14s, box-shadow .14s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(15,118,110,.12);
+  }
+  textarea { resize: vertical; min-height: 82px; line-height: 1.55; }
+  .check-row {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text); cursor: pointer;
+  }
+  .check-row input[type="checkbox"], .check-row input[type="radio"] {
+    width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; margin: 0;
+  }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip-check {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; user-select: none;
+  }
+  .chip-check input { accent-color: var(--primary); margin: 0; }
+  .chip-check:has(input:checked) {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary); font-weight: 600;
+  }
+
+  /* Tables */
+  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table.data { width: 100%; border-collapse: collapse; min-width: 600px; }
+  table.data th, table.data td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  table.data th {
+    background: var(--surface-2);
+    font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  table.data tr:last-child td { border-bottom: none; }
+  table.data tbody tr:hover { background: #F8FAFC; }
+
+  .progress-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, var(--primary-mid) 100%); border-radius: 999px; transition: width .25s ease; }
+
+  .selector-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 15px;
+    margin-bottom: 15px;
+    box-shadow: var(--shadow-sm);
+  }
+  .selector-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+  .selector-left select { max-width: 290px; font-weight: 600; }
+
+  .callout {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--primary-border);
+    background: var(--primary-soft);
+    color: #115E59;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .callout.amber {
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+    color: #92400E;
+  }
+  .callout.danger {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: #991B1B;
+  }
+
+  /* Language Detector Warning */
+  .lang-warn {
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    color: #92400E;
+    font-size: 12px;
+    display: flex; align-items: flex-start; gap: 7px;
+  }
+
+  /* Gallery & Photo Picker */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 14px;
+  }
+  .work-card {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+    background: var(--surface);
+    display: flex; flex-direction: column;
+  }
+  .work-img {
+    width: 100%; height: 155px;
+    object-fit: cover;
+    background: #F1F5F9;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-soft); font-size: 12px;
+  }
+  .work-body { padding: 11px; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .work-body h4 { margin: 0; font-size: 13.5px; color: var(--text); }
+  .work-body p { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+  .photo-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .photo-pick-item {
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    padding: 7px;
+    background: var(--surface-2);
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 11.5px;
+  }
+  .photo-pick-item.checked {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .photo-pick-item.coco.checked {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+  }
+  .photo-pick-item img {
+    width: 100%; height: 92px; object-fit: cover; border-radius: 6px; background: #fff;
+  }
+
+  /* Timeline Portofolio */
+  .timeline { position: relative; padding-left: 20px; border-left: 2px solid var(--primary-border); display: flex; flex-direction: column; gap: 14px; }
+  .tl-item { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -27px; top: 15px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--primary); border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--primary-border);
+  }
+
+  /* Modal Dialog */
+  dialog#dialog {
+    border: none;
+    border-radius: 14px;
+    padding: 0;
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px);
+    box-shadow: 0 24px 64px rgba(15, 23, 42, .28);
+    color: var(--text);
+    background: var(--surface);
+  }
+  dialog#dialog.wide { width: min(1040px, calc(100vw - 24px)); }
+  dialog#dialog::backdrop { background: rgba(15, 23, 42, .48); }
+  .dlg-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface); z-index: 2;
+  }
+  .dlg-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+  .dlg-body { padding: 16px 18px; overflow-y: auto; max-height: calc(100vh - 150px); }
+  .dlg-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex; justify-content: flex-end; gap: 8px;
+    position: sticky; bottom: 0;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 22px; right: 22px;
+    background: #1E293B; color: #fff;
+    padding: 11px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 500;
+    box-shadow: var(--shadow-md);
+    z-index: 120;
+    opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    max-width: min(390px, calc(100vw - 32px));
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.err { background: #B91C1C; }
+
+  /* ================= A4 REPORT PREVIEW ================= */
+  .preview-stage {
+    background: #CBD5E1;
+    border: 1px solid #94A3B8;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+  .preview-stage.side-by-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .sbs-col-label {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 10px;
+    border-radius: 8px 8px 0 0;
+    color: #fff;
+    background: var(--primary);
+  }
+  .sbs-col-label.amber { background: var(--amber); }
+
+  .report-sheet {
+    background: #fff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto 20px;
+    padding: 13mm 14mm;
+    color: #1E293B;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
+    font-family: "Segoe UI", Roboto, system-ui, Arial, sans-serif;
+    font-size: 9.8pt;
+    line-height: 1.46;
+    position: relative;
+  }
+  .preview-stage.side-by-side .report-sheet {
+    width: 100%;
+    min-height: auto;
+    padding: 10mm;
+    font-size: 8.6pt;
+    margin: 0;
+    border-radius: 0 0 8px 8px;
+  }
+  .report-sheet:last-child { margin-bottom: 0; }
+  .page-break-before { page-break-before: always; break-before: page; }
+
+  .kop-surat {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px double #0F766E;
+    padding-bottom: 8px;
+    margin-bottom: 11px;
+  }
+  .kop-logo { width: 58px; height: 58px; object-fit: contain; flex-shrink: 0; }
+  .kop-text { flex: 1; text-align: center; line-height: 1.28; }
+  .kop-text .sekolah { font-size: 13.5pt; font-weight: 800; color: #0F766E; text-transform: uppercase; letter-spacing: .02em; }
+  .kop-text .npsn { font-size: 8.5pt; font-weight: 700; color: #334155; }
+  .kop-text .alamat { font-size: 8.3pt; color: #475569; }
+
+  .rpt-heading { text-align: center; margin: 4px 0 10px; }
+  .rpt-heading h3 { margin: 0; font-size: 12pt; font-weight: 800; color: #0F172A; letter-spacing: .025em; }
+  .rpt-heading p { margin: 2px 0 0; font-size: 8.7pt; color: #475569; font-weight: 600; }
+
+  table.rpt-id { width: 100%; border-collapse: collapse; margin-bottom: 11px; font-size: 9pt; }
+  table.rpt-id td { padding: 3px 6px; border: 1px solid #CBD5E1; vertical-align: top; }
+  table.rpt-id td.lbl { width: 19%; background: #F0FDFA; font-weight: 700; color: #115E59; }
+  table.rpt-id td.val { width: 31%; color: #1E293B; }
+
+  .rpt-sec-title {
+    margin: 10px 0 6px;
+    font-size: 10.2pt;
+    font-weight: 800;
+    color: #0F766E;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    border-bottom: 2px solid #99F6E4;
+    padding-bottom: 3px;
+  }
+  .rpt-sec-title.amber { color: #B45309; border-bottom-color: #FDE68A; }
+
+  .rpt-box {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    margin-bottom: 9px;
+    overflow: hidden;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .rpt-box-head {
+    background: #0F766E;
+    color: #fff;
+    padding: 5px 10px;
+    font-size: 9.3pt;
+    font-weight: 700;
+  }
+  .rpt-box-head.amber { background: #D97706; }
+  .rpt-box-head.soft { background: #F1F5F9; color: #1E293B; border-bottom: 1px solid #CBD5E1; }
+  .rpt-box-body { padding: 8px 10px; font-size: 9.3pt; line-height: 1.5; text-align: justify; }
+  .rpt-box-body p { margin: 0 0 6px; }
+  .rpt-box-body p:last-child { margin-bottom: 0; }
+
+  .rpt-dpl-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .rpt-dpl-pill {
+    display: inline-block;
+    padding: 1.5px 7px;
+    border-radius: 999px;
+    font-size: 7.8pt;
+    font-weight: 700;
+    background: #FFFBEB;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+  }
+
+  .rpt-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .rpt-photo-grid.single { grid-template-columns: 1fr; max-width: 62%; }
+  .rpt-photo-card {
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    padding: 4px;
+    background: #F8FAFC;
+    text-align: center;
+  }
+  .rpt-photo-card img {
+    width: 100%; height: 112px; object-fit: cover; border-radius: 3px; display: block; background: #fff;
+  }
+  .rpt-photo-cap { font-size: 7.8pt; color: #475569; margin-top: 3px; line-height: 1.25; text-align: left; }
+
+  .rpt-footnote {
+    margin: -2px 0 9px;
+    padding: 6px 10px;
+    border-left: 3px solid #D97706;
+    background: #FFFBEB;
+    font-size: 8.3pt;
+    color: #78350F;
+    border-radius: 0 5px 5px 0;
+  }
+
+  table.rpt-simple { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  table.rpt-simple th, table.rpt-simple td {
+    border: 1px solid #CBD5E1; padding: 4px 7px; text-align: left;
+  }
+  table.rpt-simple th { background: #F0FDFA; font-weight: 700; color: #115E59; }
+
+  .write-line { border-bottom: 1px dashed #94A3B8; height: 21px; margin-bottom: 2px; }
+
+  .sign-block {
+    margin-top: 12px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    font-size: 9pt;
+  }
+  .sign-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; }
+  .sign-center { text-align: center; margin-top: 10px; }
+  .sign-space { height: 48px; }
+  .sign-name { font-weight: 700; text-decoration: underline; }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 1024px) {
+    #sidebar { transform: translateX(-100%); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+    #sidebar.open { transform: translateX(0); }
+    #menu-shade.open { display: block; }
+    .workspace { margin-left: 0; }
+    #menu-toggle { display: inline-flex; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .preview-stage.side-by-side { grid-template-columns: 1fr; }
+    main#main { padding: 14px; }
+    header.topbar { padding: 8px 14px; }
+  }
+  @media (max-width: 640px) {
+    .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    .sign-row-2 { grid-template-columns: 1fr; gap: 14px; }
+    .preview-stage { padding: 8px; }
+    .report-sheet { padding: 9mm; }
+  }
+
+  /* ================= PRINT ================= */
+  @media print {
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+    html, body { background: #fff !important; font-size: 9.8pt !important; }
+    #sidebar, #menu-shade, header.topbar, footer.app-footer, .no-print, #toast, dialog { display: none !important; }
+    .workspace { margin-left: 0 !important; }
+    main#main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+    .preview-stage { background: #fff !important; border: none !important; padding: 0 !important; overflow: visible !important; display: block !important; }
+    .report-sheet {
+      width: auto !important; min-height: auto !important;
+      margin: 0 !important; padding: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always; break-after: page;
+    }
+    .report-sheet:last-child { page-break-after: auto; break-after: auto; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+</head>
+<body data-display="standard">
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside id="sidebar" aria-label="Navigasi utama">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3L2 9l10 6 10-6-10-6z"/>
+          <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>
+          <path d="M22 9v6"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Ruang Kelas PAUD</h1>
+        <p id="sb-school-name">TK Negeri Pembina Nusantara</p>
+      </div>
+    </div>
+
+    <div class="sb-mode-box" id="sb-mode-box">
+      <div>
+        <div class="sb-mode-label">Bentuk Rapor Aktif</div>
+        <div class="sb-mode-val" id="sb-mode-val">Terpisah</div>
+      </div>
+      <button type="button" class="btn btn-xs" id="sb-mode-switch" title="Ganti Bentuk Rapor">Ubah</button>
+    </div>
+
+    <div class="nav-wrap">
+      <div class="nav-label">Menu Utama</div>
+      <nav id="nav"></nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="storage-box">
+        <div class="storage-status">
+          <span class="dot-green" aria-hidden="true"></span>
+          <span>100% Offline (localStorage)</span>
+        </div>
+        <div class="storage-note">Cadangkan rutin agar data aman.</div>
+        <div class="storage-actions">
+          <button type="button" class="btn" id="btn-backup-json">↓ Cadangkan</button>
+          <button type="button" class="btn" id="btn-restore-json">↑ Pulihkan</button>
+        </div>
+      </div>
+      <div class="teacher-card">
+        <div class="avatar" id="sb-avatar">DK</div>
+        <div class="teacher-info">
+          <div class="teacher-name" id="sb-teacher-name">Dewi Kartika, S.Pd.</div>
+          <div class="teacher-role">Pendidik / Wali Kelas</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="menu-shade"></div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="menu-toggle" aria-label="Buka menu navigasi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="breadcrumb">Ruang Kelas PAUD / <strong id="bc-title">Ringkasan</strong></div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill saved" id="save-status">Tersimpan otomatis</span>
+        <span class="pill" id="period-pill">Semester Ganjil 2026/2027</span>
+        <button type="button" class="btn btn-sm" id="btn-ifp">Mode IFP</button>
+        <button type="button" class="btn btn-sm" id="btn-fullscreen">Layar Penuh</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1"></main>
+
+    <footer class="app-footer">
+      Ruang Kelas PAUD · Sesuai Panduan Pembelajaran dan Asesmen Edisi Revisi 2025 &amp; Panduan Kokurikuler 2025 Kemendikdasmen.
+    </footer>
+  </div>
+</div>
+
+<dialog id="dialog" aria-modal="true"></dialog>
+<div role="status" aria-live="polite" id="toast"></div>
+<input type="file" id="json-file" accept=".json,application/json" hidden>
+<input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'ruangKelasPaud_v2';
+
+  /* ================= INLINE SVG DATA URI HELPERS ================= */
+  function svgUri(svg) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+  }
+
+  const DEFAULT_LOGO_SVG = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="#F0FDFA" stroke="#0F766E" stroke-width="5"/>
+      <circle cx="60" cy="60" r="46" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M60 28 L88 44 L60 60 L32 44 Z" fill="#0F766E"/>
+      <path d="M40 52 V70 C40 78 49 85 60 85 C71 85 80 78 80 70 V52" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="60" cy="92" r="5" fill="#D97706"/>
+      <path d="M26 78 C36 74 44 78 48 86" fill="none" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+      <path d="M94 78 C84 74 76 78 72 86" fill="none" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  `);
+
+  const ART_MASJID = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <rect width="360" height="220" fill="#E0F2FE"/>
+      <rect y="168" width="360" height="52" fill="#BBF7D0"/>
+      <circle cx="305" cy="48" r="24" fill="#FDE047"/>
+      <rect x="95" y="102" width="170" height="72" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <path d="M120 102 C120 55 240 55 240 102 Z" fill="#14B8A6" stroke="#0F766E" stroke-width="3"/>
+      <rect x="163" y="128" width="34" height="46" rx="17" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/>
+      <rect x="65" y="72" width="24" height="102" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <path d="M62 72 L77 45 L92 72 Z" fill="#0F766E"/>
+      <rect x="271" y="72" width="24" height="102" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+      <path d="M268 72 L283 45 L298 72 Z" fill="#0F766E"/>
+      <text x="180" y="200" font-family="sans-serif" font-size="14" font-weight="bold" fill="#065F46" text-anchor="middle">Karya: Doa &amp; Gambar Masjid</text>
+    </svg>
+  `);
+
+  const ART_BALOK = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <rect width="360" height="220" fill="#FFFBEB"/>
+      <rect y="176" width="360" height="44" fill="#E2E8F0"/>
+      <rect x="82" y="126" width="60" height="50" rx="4" fill="#0F766E"/>
+      <rect x="150" y="126" width="60" height="50" rx="4" fill="#D97706"/>
+      <rect x="218" y="126" width="60" height="50" rx="4" fill="#0284C7"/>
+      <rect x="116" y="76" width="60" height="50" rx="4" fill="#14B8A6"/>
+      <rect x="184" y="76" width="60" height="50" rx="4" fill="#F59E0B"/>
+      <polygon points="180,28 124,76 236,76" fill="#EF4444"/>
+      <circle cx="62" cy="54" r="14" fill="#FDE68A"/>
+      <circle cx="300" cy="60" r="18" fill="#BAE6FD"/>
+      <text x="180" y="203" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1E293B" text-anchor="middle">Karya: Menara Balok Kerja Sama</text>
+    </svg>
+  `);
+
+  const ART_KOLASE = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <rect width="360" height="220" fill="#F0FDFA"/>
+      <rect x="26" y="22" width="308" height="156" rx="10" fill="#FFFFFF" stroke="#99F6E4" stroke-width="3"/>
+      <path d="M110 154 Q110 108 110 92" stroke="#16A34A" stroke-width="5" stroke-linecap="round"/>
+      <path d="M240 154 Q240 104 240 88" stroke="#16A34A" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="90" cy="126" rx="18" ry="9" transform="rotate(-25 90 126)" fill="#86EFAC" stroke="#15803D" stroke-width="2"/>
+      <ellipse cx="262" cy="120" rx="18" ry="9" transform="rotate(28 262 120)" fill="#FCD34D" stroke="#B45309" stroke-width="2"/>
+      <circle cx="110" cy="78" r="24" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+      <circle cx="110" cy="78" r="9" fill="#B45309"/>
+      <circle cx="240" cy="72" r="26" fill="#FBCFE8" stroke="#DB2777" stroke-width="2"/>
+      <circle cx="240" cy="72" r="10" fill="#9D174D"/>
+      <path d="M168 154 L180 112 L192 154 Z" fill="#D97706" opacity="0.85"/>
+      <text x="180" y="201" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0F766E" text-anchor="middle">Karya: Kolase Taman Daun Kering</text>
+    </svg>
+  `);
+
+  const ART_KEBUN = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <rect width="360" height="220" fill="#ECFDF5"/>
+      <circle cx="66" cy="48" r="24" fill="#FDE047"/>
+      <rect y="148" width="360" height="72" fill="#92400E" opacity="0.82"/>
+      <rect x="40" y="138" width="76" height="30" rx="6" fill="#78350F"/>
+      <rect x="142" y="138" width="76" height="30" rx="6" fill="#78350F"/>
+      <rect x="244" y="138" width="76" height="30" rx="6" fill="#78350F"/>
+      <path d="M78 138 V100 M78 118 Q58 106 60 94 Q78 100 78 118 M78 112 Q98 100 96 88 Q78 96 78 112" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/>
+      <path d="M180 138 V96 M180 114 Q156 102 158 88 Q180 96 180 114 M180 108 Q204 96 202 82 Q180 92 180 108" fill="#10B981" stroke="#047857" stroke-width="2.5"/>
+      <path d="M282 138 V104 M282 120 Q262 108 264 96 Q282 102 282 120 M282 114 Q302 102 300 90 Q282 98 282 114" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/>
+      <path d="M210 56 H244 L236 86 H204 Z" fill="#0EA5E9" stroke="#0369A1" stroke-width="2.5"/>
+      <path d="M196 66 L180 86 M192 72 L176 92" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="3 3"/>
+      <text x="180" y="201" font-family="sans-serif" font-size="13.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Projek: Kebun Mini Sekolahku</text>
+    </svg>
+  `);
+
+  const ART_G7KAIH = svgUri(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <rect width="360" height="220" fill="#FFFBEB"/>
+      <circle cx="180" cy="48" r="24" fill="#F59E0B"/>
+      <rect y="164" width="360" height="56" fill="#CCFBF1"/>
+      <g transform="translate(88, 92)">
+        <circle cx="0" cy="0" r="14" fill="#FDBA74"/>
+        <rect x="-12" y="16" width="24" height="34" rx="8" fill="#0F766E"/>
+        <path d="M-12 24 L-28 6 M12 24 L28 6" stroke="#0F766E" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(180, 88)">
+        <circle cx="0" cy="0" r="14" fill="#FDBA74"/>
+        <rect x="-12" y="16" width="24" height="38" rx="8" fill="#D97706"/>
+        <path d="M-12 24 L-28 8 M12 24 L28 8" stroke="#D97706" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(272, 92)">
+        <circle cx="0" cy="0" r="14" fill="#FDBA74"/>
+        <rect x="-12" y="16" width="24" height="34" rx="8" fill="#0284C7"/>
+        <path d="M-12 24 L-28 6 M12 24 L28 6" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <text x="180" y="198" font-family="sans-serif" font-size="13.5" font-weight="bold" fill="#0F766E" text-anchor="middle">G7KAIH: Aku Anak Sehat &amp; Mandiri</text>
+    </svg>
+  `);
+
+  const PRESET_WORKS = [
+    { label: 'Ilustrasi: Doa & Masjid', url: ART_MASJID },
+    { label: 'Ilustrasi: Menara Balok', url: ART_BALOK },
+    { label: 'Ilustrasi: Kolase Taman', url: ART_KOLASE },
+    { label: 'Ilustrasi: Kebun Mini', url: ART_KEBUN },
+    { label: 'Ilustrasi: Senam G7KAIH', url: ART_G7KAIH }
+  ];
+
+  /* ================= OFFICIAL CURRICULUM DATA (PPA 2025) ================= */
+  const ELEMENTS = [
+    {
+      id: 'nabp',
+      code: 'Elemen 1',
+      name: 'Nilai Agama dan Budi Pekerti',
+      short: 'Nilai Agama & Budi Pekerti',
+      subElements: [
+        { id: 'nabp_1', text: 'Murid percaya kepada Tuhan Yang Maha Esa sebagai pencipta dirinya, makhluk lain dan alam, serta mulai mengenal dan mempraktikkan ajaran pokok sesuai dengan agama dan kepercayaannya.' },
+        { id: 'nabp_2', text: 'Murid menghargai diri sendiri dan memiliki rasa syukur terhadap Tuhan YME sehingga dapat berpartisipasi aktif dalam menjaga kebersihan, kesehatan dan keselamatan dirinya.' },
+        { id: 'nabp_3', text: 'Murid menghargai sesama manusia dengan berbagai perbedaannya sehingga mempraktikkan perilaku baik dan berakhlak mulia.' },
+        { id: 'nabp_4', text: 'Murid menghargai alam dan seluruh makhluk hidup ciptaan Tuhan Yang Maha Esa.' }
+      ]
+    },
+    {
+      id: 'jd',
+      code: 'Elemen 2',
+      name: 'Jati Diri',
+      short: 'Jati Diri',
+      subElements: [
+        { id: 'jd_1', text: 'Murid mengenali identitas dirinya yang terbentuk oleh karakteristik fisik dan gender, minat, kebutuhan, agama dan sosial budaya.' },
+        { id: 'jd_2', text: 'Murid mengenali kebiasaan-kebiasaan di lingkungan keluarga, satuan pendidikan, dan masyarakat.' },
+        { id: 'jd_3', text: 'Murid mengenali, mengekspresikan, dan mengelola emosi diri, serta membangun hubungan sosial secara sehat.' },
+        { id: 'jd_4', text: 'Murid memiliki fungsi gerak (motorik kasar, halus, dan taktil) serta peran dalam keluarga/sekolah untuk membangun kemandirian dan berkegiatan.' }
+      ]
+    },
+    {
+      id: 'lmstrs',
+      code: 'Elemen 3',
+      name: 'Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni',
+      short: 'Literasi, Matematika, Sains, Teknologi, Rekayasa & Seni',
+      subElements: [
+        { id: 'lm_1', text: 'Murid mengenali dan memahami berbagai informasi, mengomunikasikan perasaan dan pikiran secara lisan, tulisan, atau menggunakan berbagai media.' },
+        { id: 'lm_2', text: 'Murid menunjukkan minat, kegemaran, dan berpartisipasi dalam kegiatan pramembaca dan pramenulis.' },
+        { id: 'lm_3', text: 'Murid memiliki kepekaan bilangan; mengidentifikasi pola; kesadaran bentuk, posisi, ruang; pengukuran satuan tidak baku; dan kesadaran waktu.' },
+        { id: 'lm_4', text: 'Murid menyebutkan alasan, pilihan atau keputusannya, memecahkan masalah sederhana, dan mengetahui hubungan sebab akibat.' },
+        { id: 'lm_5', text: 'Murid menunjukkan kemampuan awal menggunakan dan merekayasa teknologi secara aman dan bertanggung jawab.' },
+        { id: 'lm_6', text: 'Murid mengeksplorasi berbagai proses seni, mengekspresikannya, serta mengapresiasi karya seni.' }
+      ]
+    }
+  ];
+
+  const FOUNDATIONS = [
+    { id: 'f1', title: 'Mengenal nilai agama dan budi pekerti' },
+    { id: 'f2', title: 'Kematangan emosi yang cukup untuk berkegiatan di lingkungan belajar' },
+    { id: 'f3', title: 'Keterampilan sosial dan bahasa yang memadai untuk berinteraksi sehat' },
+    { id: 'f4', title: 'Pemaknaan terhadap belajar yang positif' },
+    { id: 'f5', title: 'Pengembangan keterampilan motorik dan perawatan diri secara mandiri' },
+    { id: 'f6', title: 'Kematangan kognitif yang cukup untuk melakukan kegiatan belajar' }
+  ];
+
+  const DPL_LIST = [
+    'Keimanan & Ketakwaan terhadap Tuhan YME',
+    'Kewargaan',
+    'Penalaran Kritis',
+    'Kreativitas',
+    'Kolaborasi',
+    'Kemandirian',
+    'Kesehatan',
+    'Komunikasi'
+  ];
+
+  const COCO_FORMS = [
+    'Pembelajaran Kolaboratif Lintas Disiplin / Projek',
+    'Gerakan 7 Kebiasaan Anak Indonesia Hebat (G7KAIH)',
+    'Cara Lainnya (Kontekstual Satuan Pendidikan)'
+  ];
+
+  const DEFAULT_DPL_MAP = {
+    'Keimanan & Ketakwaan terhadap Tuhan YME': 'nabp',
+    'Kewargaan': 'jd',
+    'Penalaran Kritis': 'lmstrs',
+    'Kreativitas': 'lmstrs',
+    'Kolaborasi': 'jd',
+    'Kemandirian': 'jd',
+    'Kesehatan': 'nabp',
+    'Komunikasi': 'lmstrs'
+  };
+
+  const NAV_ITEMS = [
+    { id: 'dashboard', label: 'Ringkasan', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' },
+    { id: 'school', label: 'Pengaturan & Kop', icon: '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>' },
+    { id: 'students', label: 'Data Murid & Presensi', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+    { id: 'curriculum', label: 'Bank CP & TP', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+    { id: 'assessment', label: 'Asesmen Autentik', icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+    { id: 'cocurricular', label: 'Kokurikuler', icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' },
+    { id: 'reports', label: 'Rapor & Narasi', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/>' },
+    { id: 'preview', label: 'Pratinjau & Cetak', icon: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>' }
+  ];
+
+  /* ================= DEFAULT SEED DATA ================= */
+  function createDefaultData() {
+    return {
+      school: {
+        name: 'TK Negeri Pembina Nusantara',
+        npsn: '69981234',
+        alamat: 'Jl. Mulawarman No. 18',
+        desa: 'Karang Rejo',
+        kecamatan: 'Balikpapan Tengah',
+        kabkota: 'Kota Balikpapan',
+        provinsi: 'Kalimantan Timur',
+        kodePos: '76124',
+        kontak: '0542-731234 · tknpembinanusantara@contoh.id',
+        logo: DEFAULT_LOGO_SVG,
+        kepala: 'Hj. Siti Aminah, S.Pd.AUD',
+        kepalaNip: '19760412 200312 2 005',
+        guru: 'Dewi Kartika, S.Pd.',
+        guruNip: '19890721 201903 2 011',
+        kelompok: 'Kelompok B (Bintang)',
+        usia: '5–6 Tahun',
+        semester: 'Ganjil',
+        tahunAjaran: '2026/2027',
+        kotaRapor: 'Balikpapan',
+        tanggalRapor: '2026-12-18',
+        reportFormat: 'terpisah', // 'terpisah' | 'terintegrasi'
+        sepPageBreak: false,
+        sepShowDpl: true,
+        sepShowForm: true,
+        intShowFootnote: true,
+        dplMap: { ...DEFAULT_DPL_MAP },
+        opts: {
+          showPhotos: true,
+          showGrowth: true,
+          showAttendance: true,
+          showExtra: false,
+          showReflection: true
+        }
+      },
+      tps: [
+        { id: 'tp_1', elementId: 'nabp', subId: 'nabp_1', text: 'Murid mengenal dan mempraktikkan doa sebelum dan sesudah berkegiatan sesuai keyakinannya.' },
+        { id: 'tp_2', elementId: 'nabp', subId: 'nabp_2', text: 'Murid menjaga kebersihan diri dengan mencuci tangan sebelum makan dan membuang sampah pada tempatnya.' },
+        { id: 'tp_3', elementId: 'nabp', subId: 'nabp_3', text: 'Murid mengucapkan salam, tolong, maaf, dan terima kasih serta saling membantu teman.' },
+        { id: 'tp_4', elementId: 'nabp', subId: 'nabp_4', text: 'Murid menunjukkan rasa syukur dan kepedulian merawat tanaman serta makhluk hidup di sekitarnya.' },
+        { id: 'tp_5', elementId: 'jd', subId: 'jd_1', text: 'Murid menyebutkan nama lengkap, kesukaan, serta menceritakan perannya dalam keluarga dan kelas.' },
+        { id: 'tp_6', elementId: 'jd', subId: 'jd_2', text: 'Murid mengenal dan mengikuti kesepakatan bermain serta budaya antre di lingkungan sekolah.' },
+        { id: 'tp_7', elementId: 'jd', subId: 'jd_3', text: 'Murid mengenali perasaannya, mengungkapkan secara santun, dan mau bekerja sama dengan teman.' },
+        { id: 'tp_8', elementId: 'jd', subId: 'jd_4', text: 'Murid mengoordinasikan motorik kasar dan halus serta merapikan perlengkapan pribadi secara mandiri.' },
+        { id: 'tp_9', elementId: 'lmstrs', subId: 'lm_1', text: 'Murid menyimak cerita bergambar dan menceritakan kembali ide atau perasaannya dengan kalimat runtut.' },
+        { id: 'tp_10', elementId: 'lmstrs', subId: 'lm_2', text: 'Murid menunjukkan minat pramembaca dengan mengenal simbol huruf dan menulis namanya sendiri.' },
+        { id: 'tp_11', elementId: 'lmstrs', subId: 'lm_3', text: 'Murid membilang benda, membuat pola sederhana, serta membandingkan ukuran panjang-pendek.' },
+        { id: 'tp_12', elementId: 'lmstrs', subId: 'lm_4', text: 'Murid mengamati perubahan sederhana di lingkungan sekitar dan menyebutkan alasan sebab akibat.' },
+        { id: 'tp_13', elementId: 'lmstrs', subId: 'lm_5', text: 'Murid menggunakan alat bermain dan perkakas sederhana secara aman saat berkegiatan.' },
+        { id: 'tp_14', elementId: 'lmstrs', subId: 'lm_6', text: 'Murid mengekspresikan gagasan kreatif melalui kolase, menggambar, melukis, atau gerak dan lagu.' }
+      ],
+      students: [
+        {
+          id: 's_1',
+          nama: 'Rania Aghni Rahayu',
+          panggilan: 'Rania',
+          nis: '2026001',
+          nisn: '3214567890',
+          jk: 'Perempuan',
+          tempatLahir: 'Balikpapan',
+          tglLahir: '2021-03-14',
+          usiaLabel: '5 thn 9 bln',
+          kelompok: 'Kelompok B (Bintang)',
+          ortu: 'Bpk. Hendra Rahayu & Ibu Maya Sari',
+          alamat: 'Jl. Ahmad Yani No. 28, Balikpapan Tengah',
+          tb: '112', bb: '19.4', lk: '51',
+          catatanKesehatan: 'Sehat, ceria, tidak memiliki alergi makanan yang dilaporkan.',
+          kehadiran: { s: 1, i: 2, a: 0 }
+        },
+        {
+          id: 's_2',
+          nama: 'Bima Pratama Putra',
+          panggilan: 'Bima',
+          nis: '2026002',
+          nisn: '3214567891',
+          jk: 'Laki-laki',
+          tempatLahir: 'Balikpapan',
+          tglLahir: '2021-06-22',
+          usiaLabel: '5 thn 6 bln',
+          kelompok: 'Kelompok B (Bintang)',
+          ortu: 'Bpk. Arif Pratama & Ibu Dewi Kusuma',
+          alamat: 'Perum Bukit Damai Blok C-4, Balikpapan',
+          tb: '114', bb: '20.1', lk: '52',
+          catatanKesehatan: 'Sehat dan aktif bergerak; alergi debu ringan.',
+          kehadiran: { s: 2, i: 0, a: 0 }
+        },
+        {
+          id: 's_3',
+          nama: 'Nadira Aulia Putri',
+          panggilan: 'Nadira',
+          nis: '2026003',
+          nisn: '3214567892',
+          jk: 'Perempuan',
+          tempatLahir: 'Samarinda',
+          tglLahir: '2021-02-10',
+          usiaLabel: '5 thn 10 bln',
+          kelompok: 'Kelompok B (Bintang)',
+          ortu: 'Bpk. Rizky Saputra & Ibu Lina Marlina',
+          alamat: 'Jl. MT Haryono No. 7, Balikpapan Tengah',
+          tb: '111', bb: '18.6', lk: '50',
+          catatanKesehatan: 'Sehat, nafsu makan baik.',
+          kehadiran: { s: 0, i: 1, a: 0 }
+        }
+      ],
+      attendanceLogs: {},
+      assessments: {
+        s_1: {
+          checklist: {
+            tp_1: { status: 'Sudah Muncul', note: 'Berdoa dengan tertib sebelum dan sesudah berkegiatan.' },
+            tp_2: { status: 'Sudah Muncul', note: 'Mencuci tangan pakai sabun tanpa diminta.' },
+            tp_3: { status: 'Sudah Muncul', note: 'Suka menyapa dan mengucapkan terima kasih.' },
+            tp_4: { status: 'Mulai Muncul', note: 'Mulai antusias memperhatikan tanaman di pot kelas.' },
+            tp_5: { status: 'Sudah Muncul', note: 'Menceritakan hobi menggambar dan nama keluarganya.' },
+            tp_6: { status: 'Sudah Muncul', note: 'Tertib antre saat mengambil alat main.' },
+            tp_7: { status: 'Sudah Muncul', note: 'Mau bekerja sama saat membangun balok.' },
+            tp_8: { status: 'Mulai Muncul', note: 'Masih perlu diingatkan merapikan tas sesudah bermain.' },
+            tp_9: { status: 'Sudah Muncul', note: 'Menceritakan kembali alur cerita bergambar.' },
+            tp_10: { status: 'Sudah Muncul', note: 'Mampu menulis nama panggilan dengan rapi.' },
+            tp_11: { status: 'Sudah Muncul', note: 'Mengelompokkan dan membilang hingga 15 benda.' },
+            tp_12: { status: 'Mulai Muncul', note: 'Mulai bertanya mengapa daun bisa mengering.' },
+            tp_14: { status: 'Sudah Muncul', note: 'Membuat kolase bunga dengan komposisi warna menarik.' }
+          },
+          anecdotes: [
+            {
+              id: 'an_1', date: '2026-10-14', context: 'Sentra Balok',
+              event: 'Saat bermain membangun rumah, Rania melihat Bima kebingungan mencari balok segitiga untuk atap. Rania membagi dua balok miliknya dan mengajak Bima menumpuknya bersama.',
+              elements: ['jd'],
+              feedback: 'Menunjukkan empati, inisiatif berbagi, dan kerja sama yang hangat.'
+            }
+          ],
+          works: [
+            { id: 'wk_1', date: '2026-09-18', title: 'Doa & Gambar Masjid', desc: 'Rania menggambar masjid lengkap dengan kubah dan menara sambil bercerita ia ikut berdoa bersama keluarga.', elements: ['nabp'], photo: ART_MASJID, includeInReport: true },
+            { id: 'wk_2', date: '2026-10-16', title: 'Menara Balok Kerja Sama', desc: 'Rania dan teman-temannya menyusun balok menjadi menara tinggi dan memberi aturan main bersama.', elements: ['jd'], photo: ART_BALOK, includeInReport: true },
+            { id: 'wk_3', date: '2026-11-06', title: 'Kolase Taman Daun Kering', desc: 'Rania menempel daun kering menjadi bentuk bunga dan daun, lalu menghitung ada lima kelopak bunga.', elements: ['lmstrs'], photo: ART_KOLASE, includeInReport: true }
+          ]
+        },
+        s_2: {
+          checklist: {
+            tp_1: { status: 'Sudah Muncul', note: 'Mengikuti doa bersama dengan tertib.' },
+            tp_2: { status: 'Mulai Muncul', note: 'Sesekali masih perlu diingatkan mencuci tangan.' },
+            tp_3: { status: 'Sudah Muncul', note: 'Mengucapkan salam saat tiba di sekolah.' },
+            tp_5: { status: 'Sudah Muncul', note: 'Bangga menceritakan hobi bermain bola.' },
+            tp_7: { status: 'Sudah Muncul', note: 'Berbagi alat main dengan teman.' },
+            tp_8: { status: 'Sudah Muncul', note: 'Motorik kasar sangat lincah dan seimbang.' },
+            tp_11: { status: 'Sudah Muncul', note: 'Membuat pola merah-kuning-merah-kuning dari balok.' },
+            tp_12: { status: 'Sudah Muncul', note: 'Menjelaskan mengapa air bisa tumpah jika gelas penuh.' }
+          },
+          anecdotes: [
+            {
+              id: 'an_2', date: '2026-10-20', context: 'Halaman Sekolah',
+              event: 'Bima membantu guru mengambil bola di bawah bangku lalu mengajak teman-teman berbaris untuk melempar bola bergantian.',
+              elements: ['jd'],
+              feedback: 'Menunjukkan kepemimpinan positif dan kesadaran aturan bergantian.'
+            }
+          ],
+          works: [
+            { id: 'wk_4', date: '2026-10-22', title: 'Menara Balok Kerja Sama', desc: 'Bima merancang fondasi balok lebar agar menara tidak mudah roboh.', elements: ['lmstrs', 'jd'], photo: ART_BALOK, includeInReport: true }
+          ]
+        },
+        s_3: {
+          checklist: {
+            tp_1: { status: 'Sudah Muncul', note: 'Hafal doa sebelum makan.' },
+            tp_9: { status: 'Sudah Muncul', note: 'Menyimak buku cerita dengan fokus.' },
+            tp_14: { status: 'Mulai Muncul', note: 'Senang mewarnai gambar taman.' }
+          },
+          anecdotes: [],
+          works: [
+            { id: 'wk_5', date: '2026-11-04', title: 'Kolase Taman Daun Kering', desc: 'Nadira mulai memilih warna daun kering untuk ditempel pada kertas.', elements: ['lmstrs'], photo: ART_KOLASE, includeInReport: true }
+          ]
+        }
+      },
+      cocurricular: [
+        {
+          id: 'cc_1',
+          title: 'Projek "Kebun Mini Sekolahku: Menanam Sayur & Merawat Bumi"',
+          form: 'Pembelajaran Kolaboratif Lintas Disiplin / Projek',
+          dpl: ['Keimanan & Ketakwaan terhadap Tuhan YME', 'Kolaborasi', 'Penalaran Kritis', 'Kemandirian'],
+          alokasi: '3 Minggu',
+          tujuan: 'Menguatkan rasa syukur kepada Tuhan YME melalui kegiatan merawat tanaman, bekerja sama dalam kelompok, serta mengamati pertumbuhan bibit sayur.',
+          assessments: {
+            s_1: {
+              level: 'Sangat Berkembang',
+              narrative: 'Selama projek Kebun Mini Sekolahku, Rania menunjukkan antusiasme dan kepedulian yang tinggi. Ia terbiasa membaca doa sebelum menyiram bibit sawi, bekerja sama dengan teman berbagi sekop kecil, serta tekun mengamati munculnya daun baru setiap pagi. Rania juga mulai menghubungkan bahwa tanaman memerlukan air dan sinar matahari agar tetap tumbuh segar.',
+              tip: 'Ajak Rania merawat satu pot tanaman sederhana di rumah sebagai tanggung jawab harian.',
+              photo: ART_KEBUN,
+              photoCap: 'Rania menyiram bibit sayur pada kegiatan projek Kebun Mini Sekolahku.',
+              includePhoto: true
+            },
+            s_2: {
+              level: 'Berkembang Sesuai Harapan',
+              narrative: 'Bima berpartisipasi aktif saat menyiapkan media tanam dan menyiram tanaman bersama kelompoknya. Ia tampak ingin tahu dengan bertanya mengapa tanah harus gembur agar akar bisa tumbuh.',
+              tip: 'Dampingi Bima mengamati tinggi tanaman menggunakan penggaris kertas sederhana di rumah.',
+              photo: ART_KEBUN,
+              photoCap: 'Bima membantu menyiapkan pot tanam di Kebun Mini Sekolahku.',
+              includePhoto: true
+            },
+            s_3: {
+              level: 'Mulai Berkembang',
+              narrative: 'Nadira mulai tertarik menyentuh daun dan membantu menyiram tanaman dengan pendampingan guru.',
+              tip: 'Ajak Nadira mengenal nama-nama sayuran di dapur rumah.',
+              photo: '',
+              photoCap: '',
+              includePhoto: false
+            }
+          }
+        },
+        {
+          id: 'cc_2',
+          title: 'Gerakan 7 Kebiasaan Anak Indonesia Hebat (G7KAIH): "Aku Anak Sehat & Mandiri"',
+          form: 'Gerakan 7 Kebiasaan Anak Indonesia Hebat (G7KAIH)',
+          dpl: ['Kesehatan', 'Kemandirian', 'Kewargaan', 'Komunikasi'],
+          alokasi: 'Sepanjang Semester',
+          tujuan: 'Membiasakan bangun pagi, beribadah, berolahraga, makan sehat bergizi, gemar belajar, bermasyarakat, dan tidur cepat bersama keluarga.',
+          assessments: {
+            s_1: {
+              level: 'Berkembang Sesuai Harapan',
+              narrative: 'Pada pembiasaan G7KAIH "Aku Anak Sehat & Mandiri", Rania datang ke sekolah tepat waktu dengan wajah ceria, bersemangat mengikuti senam pagi, dan mulai memilih bekal buah serta air putih. Ia juga dengan percaya diri menceritakan kebiasaan tidur cepat di rumah kepada teman-temannya.',
+              tip: 'Pertahankan rutinitas sarapan bergizi dan waktu tidur teratur di rumah.',
+              photo: ART_G7KAIH,
+              photoCap: 'Rania bersemangat mengikuti senam pagi ceria G7KAIH.',
+              includePhoto: true
+            },
+            s_2: {
+              level: 'Sangat Berkembang',
+              narrative: 'Bima menjadi penggerak yang ceria saat senam pagi G7KAIH. Ia terbiasa merapikan botol minumnya sendiri dan mengajak teman-teman mencuci tangan sebelum menyantap bekal sehat.',
+              tip: 'Berikan apresiasi saat Bima membantu menyiapkan perlengkapan sekolahnya sendiri.',
+              photo: ART_G7KAIH,
+              photoCap: 'Bima memimpin gerak pemanasan pada senam pagi G7KAIH.',
+              includePhoto: true
+            },
+            s_3: {
+              level: '',
+              narrative: '',
+              tip: '',
+              photo: '',
+              photoCap: '',
+              includePhoto: false
+            }
+          }
+        }
+      ],
+      reports: {
+        s_1: {
+          status: 'ready',
+          terpisah: {
+            nabp: 'Pada pembelajaran semester ini, Rania menunjukkan perkembangan yang sangat membanggakan dalam mengenal nilai agama dan budi pekerti. Ia sudah terbiasa membaca doa sebelum dan sesudah berkegiatan, menjaga kebersihan diri dengan mencuci tangan memakai sabun tanpa diminta, serta bersikap santun dengan mengucapkan salam, tolong, dan terima kasih kepada teman dan guru. Hal ini tampak pula pada gambar masjid buatannya yang ia ceritakan dengan penuh kebanggaan.\n\nSaat ini, Rania mulai belajar lebih konsisten menunjukkan kepedulian terhadap tanaman di kelas. Ayah dan Ibu di rumah dapat mengajak Rania berdiskusi ringan tentang cara bersyukur atas ciptaan Tuhan dalam kehidupan sehari-hari.',
+            jd: 'Rania tumbuh menjadi anak yang ceria, percaya diri, dan mampu menjalin hubungan sosial yang hangat. Ia mengenali nama lengkap dan kesukaannya, tertib antre saat mengambil alat main, serta aktif bekerja sama dalam kegiatan sentra balok. Pada catatan anekdot, tampak Rania berinisiatif membagi balok miliknya kepada teman yang membutuhkan tanpa diminta guru.\n\nKe depan, Rania masih perlu pendampingan ringan untuk membiasakan diri merapikan tas dan perlengkapan pribadi segera setelah selesai bermain. Di rumah, Ayah dan Ibu dapat memberi kesempatan Rania menaruh sepatu dan tas pada tempatnya secara rutin.',
+            lmstrs: 'Rania menunjukkan minat yang tinggi dalam kegiatan literasi, matematika awal, dan seni. Ia mampu menyimak cerita bergambar lalu menceritakannya kembali secara runtut, menuliskan nama panggilannya dengan rapi, serta membilang hingga lima belas benda. Melalui kolase taman daun kering, Rania mengekspresikan ide kreatifnya sekaligus menghitung jumlah kelopak bunga yang dibuatnya.\n\nRania juga mulai bertanya mengapa daun dapat mengering. Ayah dan Ibu di rumah dapat menstimulasi rasa ingin tahunya dengan mengajak mengamati benda-benda di sekitar rumah dan bercerita tentang sebab akibat sederhana.',
+            extra: '',
+            generalNote: 'Terima kasih atas kerja sama Ayah dan Ibu dalam mendampingi tumbuh kembang Rania selama semester ini.',
+            photos: {
+              nabp: [{ id: 'wk_1', type: 'work', caption: 'Karya gambar masjid yang diceritakan Rania saat berdoa bersama keluarga.' }],
+              jd: [{ id: 'wk_2', type: 'work', caption: 'Kolaborasi menyusun menara balok bersama teman di sentra.' }],
+              lmstrs: [{ id: 'wk_3', type: 'work', caption: 'Kolase taman daun kering; Rania menghitung lima kelopak bunga.' }]
+            },
+            coco: {
+              cc_1: {
+                narrative: 'Selama projek Kebun Mini Sekolahku, Rania menunjukkan antusiasme dan kepedulian yang tinggi. Ia terbiasa membaca doa sebelum menyiram bibit sawi, bekerja sama dengan teman berbagi sekop kecil, serta tekun mengamati munculnya daun baru setiap pagi. Rania mulai memahami bahwa tanaman memerlukan air dan sinar matahari agar tetap tumbuh segar.\n\nAyah dan Ibu di rumah dapat mengajak Rania merawat satu pot tanaman sederhana sebagai pembiasaan tanggung jawab harian.',
+                includePhoto: true,
+                photoCap: 'Rania menyiram bibit sayur pada kegiatan projek Kebun Mini Sekolahku.'
+              },
+              cc_2: {
+                narrative: 'Pada pembiasaan Gerakan 7 Kebiasaan Anak Indonesia Hebat (G7KAIH) "Aku Anak Sehat & Mandiri", Rania datang tepat waktu dengan wajah ceria, bersemangat mengikuti senam pagi, serta mulai memilih bekal buah dan air putih. Ia juga dengan percaya diri menceritakan kebiasaan tidur cepat di rumah kepada teman-temannya.\n\nPertahankan rutinitas sarapan bergizi dan waktu tidur teratur agar energi belajar Rania tetap optimal.',
+                includePhoto: true,
+                photoCap: 'Rania bersemangat mengikuti senam pagi ceria G7KAIH.'
+              }
+            }
+          },
+          terintegrasi: {
+            nabp: 'Pada semester ini, Rania menunjukkan perkembangan yang sangat baik dalam nilai agama, budi pekerti, dan kepedulian terhadap kesehatan diri. Dalam kegiatan harian di kelas, ia terbiasa berdoa sebelum dan sesudah berkegiatan, mengucapkan salam serta kata tolong dan terima kasih, dan mengekspresikan rasa syukur melalui gambar masjid buatannya. Sikap ini semakin menguat melalui projek "Kebun Mini Sekolahku", ketika Rania membaca doa sebelum menyiram bibit sawi dan merawat tanaman sebagai ciptaan Tuhan, serta dalam pembiasaan G7KAIH "Aku Anak Sehat & Mandiri" di mana ia rajin mengikuti senam pagi dan memilih bekal buah serta air putih.\n\nAyah dan Ibu di rumah dapat melanjutkan pembiasaan baik ini dengan mengajak Rania merawat satu pot tanaman sederhana sekaligus menjaga pola makan sehat dan waktu tidur teratur.',
+            jd: 'Rania tumbuh menjadi anak yang ceria, percaya diri, dan senang bekerja sama dengan teman sebaya. Ia mampu mengenali identitas dan kesukaannya, tertib antre, serta berinisiatif membagi balok kepada teman yang membutuhkan saat bermain di sentra. Semangat kolaborasi dan kemandiriannya juga tampak nyata ketika ia berbagi sekop kecil selama projek "Kebun Mini Sekolahku" serta datang tepat waktu dengan penuh semangat pada kegiatan G7KAIH.\n\nHal yang masih terus dikuatkan pada Rania adalah kemandirian merapikan tas dan perlengkapan pribadi sesudah berkegiatan. Di rumah, Ayah dan Ibu dapat memberi apresiasi setiap kali Rania merapikan barang-barangnya sendiri.',
+            lmstrs: 'Rania memiliki rasa ingin tahu yang tinggi pada bidang literasi, matematika awal, sains sederhana, dan seni. Ia menyimak cerita bergambar dan menceritakannya kembali dengan runtut, mampu menuliskan nama panggilannya dengan rapi, membilang hingga lima belas benda, serta berkreasi membuat kolase taman daun kering. Kemampuan penalaran kritis dan komunikasinya kian berkembang saat ia mengamati tumbuhnya daun baru pada projek "Kebun Mini Sekolahku"—menghubungkan kebutuhan air dan sinar matahari bagi tanaman—serta menceritakan kebiasaan sehatnya di rumah selama kegiatan G7KAIH.\n\nAyah dan Ibu dapat terus menstimulasi Rania dengan membacakan buku cerita dan mengajaknya berdialog tentang perubahan yang ia amati di lingkungan sekitar.',
+            extra: '',
+            generalNote: 'Terima kasih atas dukungan hangat Ayah dan Ibu sepanjang semester ganjil ini.',
+            photos: {
+              nabp: [
+                { id: 'wk_1', type: 'work', caption: 'Intrakurikuler: Karya gambar masjid & cerita doa.' },
+                { id: 'cc_1', type: 'coco', caption: 'Kokurikuler (Kebun Mini): Menyiram bibit sayur.' }
+              ],
+              jd: [
+                { id: 'wk_2', type: 'work', caption: 'Intrakurikuler: Kerja sama menyusun menara balok.' }
+              ],
+              lmstrs: [
+                { id: 'wk_3', type: 'work', caption: 'Intrakurikuler: Kolase taman daun kering.' },
+                { id: 'cc_2', type: 'coco', caption: 'Kokurikuler (G7KAIH): Senam pagi ceria bersama teman.' }
+              ]
+            }
+          },
+          refleksi: { q1: '', q2: '', q3: '' }
+        },
+        s_2: {
+          status: 'ready',
+          terpisah: {
+            nabp: 'Bima menunjukkan perkembangan yang baik dalam nilai agama dan budi pekerti. Ia mengikuti doa bersama dengan tertib dan ramah mengucapkan salam kepada guru saat tiba di gerbang sekolah. Ia sedang dibiasakan untuk lebih konsisten mencuci tangan dengan sabun sebelum makan.\n\nAyah dan Ibu di rumah dapat mengajak Bima membiasakan cuci tangan bersama sebelum dan sesudah beraktivitas.',
+            jd: 'Bima adalah anak yang aktif, percaya diri, dan memiliki jiwa kepemimpinan yang positif. Ia menceritakan hobinya dengan bangga, memiliki koordinasi motorik kasar yang lincah, dan mengajak teman-teman berbaris bergantian saat bermain bola di halaman.',
+            lmstrs: 'Bima menunjukkan kemampuan berpikir runtut dan pemecahan masalah sederhana. Ia mampu menyusun pola warna menggunakan balok, merancang fondasi menara agar kokoh, serta menjelaskan sebab akibat sederhana ketika air tumpah dari gelas yang penuh.',
+            extra: '', generalNote: '',
+            photos: { lmstrs: [{ id: 'wk_4', type: 'work', caption: 'Bima merancang fondasi balok lebar agar menara tidak mudah roboh.' }] },
+            coco: {
+              cc_1: { narrative: 'Bima aktif menyiapkan media tanam dan menyiram tanaman bersama kelompoknya pada projek Kebun Mini Sekolahku. Ia menunjukkan rasa ingin tahu dengan bertanya mengapa tanah harus gembur.', includePhoto: true, photoCap: 'Bima menyiapkan pot tanam di Kebun Mini Sekolahku.' },
+              cc_2: { narrative: 'Pada kegiatan G7KAIH, Bima menjadi penggerak yang ceria saat senam pagi, merapikan botol minum sendiri, serta mengingatkan teman mencuci tangan sebelum makan bekal sehat.', includePhoto: true, photoCap: 'Bima memimpin gerak pemanasan senam G7KAIH.' }
+            }
+          },
+          terintegrasi: {
+            nabp: 'Bima mengikuti doa bersama dengan tertib dan ramah menyapa guru saat tiba di sekolah. Melalui pembiasaan G7KAIH "Aku Anak Sehat & Mandiri", ia semakin bersemangat berolahraga pagi dan mulai terbiasa mencuci tangan sebelum menyantap bekal sehat.',
+            jd: 'Bima adalah anak yang aktif, percaya diri, dan senang membantu teman. Ia mengajak teman-teman berbaris bergantian saat bermain bola dan menunjukkan kemandirian merapikan botol minumnya pada kegiatan G7KAIH serta bekerja sama saat menyiapkan pot tanam di projek Kebun Mini Sekolahku.',
+            lmstrs: 'Bima menunjukkan penalaran kritis dan kemampuan membuat pola warna yang baik saat menyusun balok serta merancang fondasi menara agar kokoh. Rasa ingin tahunya tampak jelas ketika ia bertanya mengapa tanah harus gembur agar akar tanaman dapat tumbuh selama projek Kebun Mini Sekolahku.',
+            extra: '', generalNote: '',
+            photos: {
+              jd: [{ id: 'cc_2', type: 'coco', caption: 'Kokurikuler (G7KAIH): Memimpin gerak pemanasan senam.' }],
+              lmstrs: [
+                { id: 'wk_4', type: 'work', caption: 'Intrakurikuler: Merancang fondasi menara balok.' },
+                { id: 'cc_1', type: 'coco', caption: 'Kokurikuler (Kebun Mini): Menyiapkan media tanam.' }
+              ]
+            }
+          },
+          refleksi: { q1: '', q2: '', q3: '' }
+        },
+        s_3: {
+          status: 'draft',
+          terpisah: { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {}, coco: {} },
+          terintegrasi: { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {} },
+          refleksi: { q1: '', q2: '', q3: '' }
+        }
+      }
+    };
+  }
+
+  /* ================= STATE ================= */
+  let state = {
+    data: null,
+    view: 'dashboard',
+    subTab: { students: 'biodata', curriculum: 'cp', assessment: 'checklist' },
+    activeStudentId: 's_1',
+    activeCocoId: 'cc_1',
+    portfolioFilter: 'all',
+    attendanceDate: todayStr(),
+    previewMode: 'active' // 'active' | 'terpisah' | 'terintegrasi' | 'side-by-side'
+  };
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.school && Array.isArray(parsed.students)) {
+          state.data = parsed;
+          if (!state.data.school.dplMap) state.data.school.dplMap = { ...DEFAULT_DPL_MAP };
+          if (!state.data.school.reportFormat) state.data.school.reportFormat = 'terpisah';
+          if (!state.data.school.opts) state.data.school.opts = { showPhotos: true, showGrowth: true, showAttendance: true, showExtra: false, showReflection: true };
+        } else {
+          state.data = createDefaultData();
+        }
+      } else {
+        state.data = createDefaultData();
+      }
+    } catch (e) {
+      state.data = createDefaultData();
+    }
+    if (!state.data.students.some(s => s.id === state.activeStudentId)) {
+      state.activeStudentId = state.data.students[0]?.id || '';
+    }
+    if (!state.data.cocurricular.some(c => c.id === state.activeCocoId)) {
+      state.activeCocoId = state.data.cocurricular[0]?.id || '';
+    }
+  }
+
+  let saveTimer = null;
+  function saveData(silent = false) {
+    const statusEl = document.getElementById('save-status');
+    if (statusEl) { statusEl.textContent = 'Menyimpan…'; statusEl.className = 'pill saving'; }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (statusEl) { statusEl.textContent = 'Tersimpan otomatis'; statusEl.className = 'pill saved'; }
+      }, 380);
+    } catch (e) {
+      if (!silent) toast('Penyimpanan penuh. Kurangi ukuran foto atau unduh cadangan JSON.', true);
+    }
+    updateChrome();
+  }
+
+  /* ================= HELPERS ================= */
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function nl2p(text) {
+    const t = String(text || '').trim();
+    if (!t) return '<p style="color:#64748B;font-style:italic;">Belum ada deskripsi narasi.</p>';
+    return t.split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+  }
+  function uid(p) { return `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`; }
+  function fmtDate(iso) {
+    if (!iso) return '-';
+    const p = iso.split('-');
+    if (p.length !== 3) return iso;
+    const mo = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    return `${parseInt(p[2],10)} ${mo[parseInt(p[1],10)-1] || p[1]} ${p[0]}`;
+  }
+  function initials(name) {
+    const p = String(name || 'GP').trim().split(/\s+/);
+    return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : p[0].slice(0,2).toUpperCase();
+  }
+  function getStudent(id = state.activeStudentId) { return state.data.students.find(s => s.id === id) || null; }
+  function ensureAssessment(sid) {
+    if (!state.data.assessments[sid]) state.data.assessments[sid] = { checklist: {}, anecdotes: [], works: [] };
+    return state.data.assessments[sid];
+  }
+  function ensureReport(sid) {
+    if (!state.data.reports[sid]) {
+      state.data.reports[sid] = {
+        status: 'draft',
+        terpisah: { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {}, coco: {} },
+        terintegrasi: { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {} },
+        refleksi: { q1: '', q2: '', q3: '' }
+      };
+    }
+    const r = state.data.reports[sid];
+    if (!r.terpisah) r.terpisah = { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {}, coco: {} };
+    if (!r.terpisah.photos) r.terpisah.photos = {};
+    if (!r.terpisah.coco) r.terpisah.coco = {};
+    if (!r.terintegrasi) r.terintegrasi = { nabp: '', jd: '', lmstrs: '', extra: '', generalNote: '', photos: {} };
+    if (!r.terintegrasi.photos) r.terintegrasi.photos = {};
+    if (!r.refleksi) r.refleksi = { q1: '', q2: '', q3: '' };
+    return r;
+  }
+
+  let toastTimer = null;
+  function toast(msg, isErr = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = isErr ? 'show err' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, 3200);
+  }
+
+  function compressImage(file, maxW, quality, cb) {
+    if (!file || !file.type.startsWith('image/')) { toast('Pilih file gambar (JPG/PNG/WebP).', true); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * ratio));
+        c.height = Math.max(1, Math.round(img.height * ratio));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => toast('Gambar gagal dibaca.', true);
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 150);
+  }
+
+  /* Language Rule Detector (PPA PAUD 2025) */
+  function detectLanguageWarnings(text) {
+    if (!text) return [];
+    const warns = [];
+    const checks = [
+      { re: /\b(KKM|ranking|peringkat|naik kelas|tidak naik|tinggal kelas|lulus|tidak lulus)\b/i, msg: 'Hindari istilah ranking, KKM, naik kelas, atau kelulusan di rapor PAUD.' },
+      { re: /\b\d{1,3}\s*\/\s*100\b|\bnilai\s+\d+\b|\bskor\s+\d+\b/i, msg: 'Hindari pencantuman angka nilai/skor pada narasi rapor PAUD.' },
+      { re: /\b(BB|MB|BSH|BSB)\b/, msg: 'Hindari singkatan kode internal (BB/MB/BSH/BSB); tuliskan dalam kalimat deskriptif hangat.' }
+    ];
+    checks.forEach(c => { if (c.re.test(text)) warns.push(c.msg); });
+    return warns;
+  }
+
+  /* Get cocurricular mapped to a specific CP Element */
+  function getCocosForElement(elementId, studentId) {
+    const dplMap = state.data.school.dplMap || DEFAULT_DPL_MAP;
+    return state.data.cocurricular.filter(c => {
+      const hasDplMatch = (c.dpl || []).some(d => (dplMap[d] || 'nabp') === elementId);
+      const a = c.assessments && c.assessments[studentId];
+      const hasData = a && (a.narrative || a.level || a.photo);
+      return hasDplMatch && hasData;
+    });
+  }
+
+  /* ================= NARRATIVE GENERATORS ================= */
+  function genIntraNarrative(student, elementId) {
+    const name = student.panggilan || student.nama.split(' ')[0];
+    const asmt = ensureAssessment(student.id);
+    const tps = state.data.tps.filter(t => t.elementId === elementId);
+    const done = [], growing = [];
+    tps.forEach(tp => {
+      const r = asmt.checklist[tp.id];
+      if (!r || !r.status) return;
+      const clean = tp.text.replace(/^Murid\s+/i, '').replace(/\.$/, '');
+      if (r.status === 'Sudah Muncul') done.push(clean);
+      else growing.push(clean);
+    });
+    const anec = asmt.anecdotes.find(a => (a.elements||[]).includes(elementId));
+    const work = asmt.works.find(w => (w.elements||[]).includes(elementId));
+
+    const open = {
+      nabp: `Pada pembelajaran intrakurikuler semester ini, ${name} menunjukkan perkembangan yang membanggakan dalam mengenal nilai agama dan budi pekerti.`,
+      jd: `${name} tumbuh menjadi anak yang ceria, percaya diri, dan mampu menjalin hubungan sosial yang hangat di kelas.`,
+      lmstrs: `${name} menunjukkan minat serta rasa ingin tahu yang positif dalam kegiatan literasi, matematika awal, sains, teknologi, rekayasa, dan seni.`
+    }[elementId];
+
+    let p1 = open;
+    if (done.length) p1 += ` Ia sudah mampu ${done.slice(0,3).join('; ')}.`;
+    if (anec) p1 += ` Hal ini tampak ketika di ${anec.context.toLowerCase()}, ${anec.event}`;
+    else if (work) p1 += ` Melalui hasil karya "${work.title}", ${work.desc}`;
+
+    let p2 = growing.length
+      ? `Hal yang sedang belajar dikuatkan oleh ${name} adalah ${growing.slice(0,2).join(' serta ')}. Ayah dan Ibu di rumah dapat mendampingi ${name} melalui pembiasaan ringan yang menyenangkan.`
+      : `Ayah dan Ibu di rumah dapat terus memberi apresiasi atas setiap usaha ${name} serta mengajak ia bercerita tentang kegiatan bermainnya setiap hari.`;
+    return `${p1}\n\n${p2}`;
+  }
+
+  function genCocoNarrative(student, coco) {
+    const name = student.panggilan || student.nama.split(' ')[0];
+    const a = coco.assessments && coco.assessments[student.id];
+    const dplStr = (coco.dpl || []).join(', ');
+    let text = a && a.narrative
+      ? a.narrative
+      : `Selama kegiatan "${coco.title}", ${name} berpartisipasi aktif dan menguatkan dimensi ${dplStr || 'karakter positif'}.`;
+    if (a && a.tip) text += `\n\n${a.tip}`;
+    return text;
+  }
+
+  function genIntegratedNarrative(student, elementId) {
+    const base = genIntraNarrative(student, elementId);
+    const cocos = getCocosForElement(elementId, student.id);
+    if (!cocos.length) return base;
+    const parts = base.split(/\n{2,}/);
+    const name = student.panggilan || student.nama.split(' ')[0];
+    const cocoSentences = cocos.map(c => {
+      const a = c.assessments[student.id];
+      const brief = a && a.narrative
+        ? a.narrative.split(/\n/)[0]
+        : `${name} menunjukkan partisipasi positif bersama teman-temannya.`;
+      return `Pengalaman tersebut semakin menguat melalui kegiatan kokurikuler "${c.title}": ${brief}`;
+    }).join(' ');
+    return `${parts[0]} ${cocoSentences}\n\n${parts[1] || ''}`.trim();
+  }
+
+  /* ================= MODAL & COMPARE ================= */
+  const dlg = document.getElementById('dialog');
+  function openModal(title, bodyHtml, footHtml = '', wide = false) {
+    dlg.className = wide ? 'wide' : '';
+    dlg.innerHTML = `
+      <div class="dlg-head">
+        <h3>${esc(title)}</h3>
+        <button type="button" class="btn btn-sm" id="dlg-x" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="dlg-body">${bodyHtml}</div>
+      ${footHtml ? `<div class="dlg-foot">${footHtml}</div>` : ''}
+    `;
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', 'open');
+    dlg.querySelector('#dlg-x')?.addEventListener('click', closeModal);
+  }
+  function closeModal() {
+    if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+    else dlg.removeAttribute('open');
+  }
+  function confirmModal(title, msg, onYes, label = 'Ya, Lanjutkan', danger = true) {
+    openModal(
+      title,
+      `<p style="margin:0;line-height:1.6;">${esc(msg)}</p>`,
+      `<button type="button" class="btn" id="cfm-no">Batal</button>
+       <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cfm-yes">${esc(label)}</button>`
+    );
+    dlg.querySelector('#cfm-no').onclick = closeModal;
+    dlg.querySelector('#cfm-yes').onclick = () => { closeModal(); onYes(); };
+  }
+
+  function openCompareModal() {
+    openModal(
+      'Perbandingan 2 Bentuk Rapor PAUD (PPA Edisi Revisi 2025)',
+      `
+      <div class="grid grid-2">
+        <div style="border:2px solid var(--primary-border);border-radius:12px;padding:14px;background:var(--primary-soft);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="color:var(--primary);font-size:14.5px;">Bentuk 1: TERPISAH</strong>
+            <span class="badge badge-teal">Intrakurikuler + Kokurikuler</span>
+          </div>
+          <div class="mini-sheet" style="margin-bottom:10px;">
+            <div class="mini-block cp">A. Pembelajaran Intrakurikuler (3 Elemen CP)</div>
+            <div class="mini-block coco">B. Kokurikuler (Kartu Tema, Bentuk, DPL &amp; Foto)</div>
+            <div class="mini-bar" style="width:70%;"></div>
+          </div>
+          <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+            <li><strong>Struktur:</strong> Bagian A (Intrakurikuler) dan Bagian B (Kokurikuler) dipisah tegas.</li>
+            <li><strong>Penempatan Foto:</strong> Foto hasil karya di Elemen CP, foto projek/G7KAIH di kotak Kokurikuler.</li>
+            <li><strong>Kapan dipilih:</strong> Saat sekolah ingin menonjolkan tema kokurikuler (Projek / G7KAIH) secara khusus kepada orang tua.</li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;width:100%;justify-content:center;" id="cmp-use-sep">Gunakan Bentuk Terpisah</button>
+        </div>
+
+        <div style="border:2px solid var(--amber-border);border-radius:12px;padding:14px;background:var(--amber-soft);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="color:var(--amber-hover);font-size:14.5px;">Bentuk 2: TERINTEGRASI</strong>
+            <span class="badge badge-amber">Menyatu dalam 3 CP</span>
+          </div>
+          <div class="mini-sheet" style="margin-bottom:10px;">
+            <div class="mini-block mix">A.1 Nilai Agama &amp; Budi Pekerti (+ Kokurikuler)</div>
+            <div class="mini-block mix">A.2 Jati Diri (+ Kokurikuler)</div>
+            <div class="mini-block mix">A.3 Literasi, Math, Sains, Tek, Rekayasa &amp; Seni</div>
+          </div>
+          <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+            <li><strong>Struktur:</strong> <strong>Tidak ada</strong> bagian "B. Kokurikuler" terpisah; seluruh capaian dilebur ke 3 Elemen CP sesuai pemetaan DPL.</li>
+            <li><strong>Penempatan Foto:</strong> Foto intrakurikuler &amp; kokurikuler disatukan dalam tiap kotak Elemen CP.</li>
+            <li><strong>Kapan dipilih:</strong> Saat sekolah menginginkan narasi perkembangan anak yang ringkas, utuh, dan mengalir.</li>
+          </ul>
+          <button type="button" class="btn btn-amber btn-sm" style="margin-top:12px;width:100%;justify-content:center;" id="cmp-use-int">Gunakan Bentuk Terintegrasi</button>
+        </div>
+      </div>
+      `,
+      `<button type="button" class="btn" id="cmp-close">Tutup</button>`,
+      true
+    );
+    dlg.querySelector('#cmp-close').onclick = closeModal;
+    dlg.querySelector('#cmp-use-sep').onclick = () => {
+      state.data.school.reportFormat = 'terpisah'; saveData(); closeModal(); toast('Bentuk Rapor diatur ke TERPISAH.'); render();
+    };
+    dlg.querySelector('#cmp-use-int').onclick = () => {
+      state.data.school.reportFormat = 'terintegrasi'; saveData(); closeModal(); toast('Bentuk Rapor diatur ke TERINTEGRASI.'); render();
+    };
+  }
+
+  /* ================= CHROME ================= */
+  function renderNav() {
+    const nav = document.getElementById('nav');
+    nav.innerHTML = NAV_ITEMS.map(item => `
+      <button type="button" class="nav-item ${state.view===item.id?'active':''}" data-view="${item.id}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+        <span>${esc(item.label)}</span>
+      </button>
+    `).join('');
+    nav.querySelectorAll('.nav-item').forEach(b => b.onclick = () => {
+      state.view = b.dataset.view; closeMobileMenu(); render();
+    });
+  }
+
+  function updateChrome() {
+    const s = state.data.school;
+    const isInt = s.reportFormat === 'terintegrasi';
+    const item = NAV_ITEMS.find(n => n.id === state.view);
+    document.getElementById('bc-title').textContent = item ? item.label : 'Ringkasan';
+    document.getElementById('period-pill').textContent = `Semester ${s.semester} ${s.tahunAjaran}`;
+    document.getElementById('sb-school-name').textContent = s.name;
+    document.getElementById('sb-teacher-name').textContent = s.guru;
+    document.getElementById('sb-avatar').textContent = initials(s.guru);
+    const box = document.getElementById('sb-mode-box');
+    box.className = isInt ? 'sb-mode-box integrated' : 'sb-mode-box';
+    document.getElementById('sb-mode-val').textContent = isInt ? 'Terintegrasi' : 'Terpisah';
+  }
+
+  function closeMobileMenu() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('menu-shade').classList.remove('open');
+  }
+
+  function studentSelectorHtml(extra = '') {
+    const students = state.data.students;
+    if (!students.length) return `<div class="callout amber" style="margin-bottom:15px;">Belum ada data murid.</div>`;
+    return `
+      <div class="selector-bar">
+        <div class="selector-left">
+          <strong style="font-size:12.5px;color:var(--text-muted);">Murid aktif:</strong>
+          <select id="active-st-sel">
+            ${students.map(s => `<option value="${s.id}" ${s.id===state.activeStudentId?'selected':''}>${esc(s.nama)} (${esc(s.usiaLabel || s.kelompok)})</option>`).join('')}
+          </select>
+          <button type="button" class="btn btn-sm" id="st-prev">&larr;</button>
+          <button type="button" class="btn btn-sm" id="st-next">&rarr;</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${extra}</div>
+      </div>
+    `;
+  }
+  function bindStudentSelector(main) {
+    const sel = main.querySelector('#active-st-sel');
+    if (!sel) return;
+    sel.onchange = () => { state.activeStudentId = sel.value; render(); };
+    const idx = state.data.students.findIndex(s => s.id === state.activeStudentId);
+    main.querySelector('#st-prev')?.addEventListener('click', () => {
+      state.activeStudentId = state.data.students[(idx - 1 + state.data.students.length) % state.data.students.length].id; render();
+    });
+    main.querySelector('#st-next')?.addEventListener('click', () => {
+      state.activeStudentId = state.data.students[(idx + 1) % state.data.students.length].id; render();
+    });
+  }
+
+  /* ================= VIEW 1: DASHBOARD ================= */
+  function renderDashboard(main) {
+    const s = state.data.school;
+    const isInt = s.reportFormat === 'terintegrasi';
+    const students = state.data.students;
+    const readyCount = students.filter(st => state.data.reports[st.id]?.status === 'ready').length;
+    const avgAbs = students.length
+      ? students.reduce((acc, st) => acc + (st.kehadiran?.s||0) + (st.kehadiran?.i||0) + (st.kehadiran?.a||0), 0) / students.length
+      : 0;
+    const estAttendancePct = Math.max(0, Math.min(100, Math.round((1 - (avgAbs / 90)) * 100)));
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div>
+          <h2>Ringkasan Ruang Kelas</h2>
+          <p>${esc(s.name)} · ${esc(s.kelompok)} (${esc(s.usia)}) · Fase Fondasi</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="dash-cmp">Bandingkan 2 Format</button>
+          <button type="button" class="btn btn-primary" id="dash-preview">Pratinjau &amp; Cetak Rapor</button>
+        </div>
+      </div>
+
+      <div class="format-banner ${isInt ? 'integrated' : ''}">
+        <div>
+          <span class="badge ${isInt ? 'badge-amber' : 'badge-teal'}" style="margin-bottom:5px;">Bentuk Rapor Aktif · PPA Edisi Revisi 2025</span>
+          <h3>${isInt ? 'Bentuk Terintegrasi (Intrakurikuler & Kokurikuler Menyatu dalam 3 CP)' : 'Bentuk Terpisah (Intrakurikuler & Kokurikuler Dilaporkan Tersendiri)'}</h3>
+          <p>${isInt
+            ? 'Seluruh capaian kokurikuler dilebur langsung ke narasi 3 Elemen Capaian Pembelajaran sesuai pemetaan 8 DPL.'
+            : 'Bagian A berisi 3 Elemen CP Intrakurikuler murni, dan Bagian B berisi kartu kegiatan Kokurikuler beserta lencana DPL.'}</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="seg-switch">
+            <button type="button" class="seg-btn ${!isInt?'active':''}" id="bn-sep">Terpisah</button>
+            <button type="button" class="seg-btn amber ${isInt?'active':''}" id="bn-int">Terintegrasi</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="bn-cmp">Bandingkan 2 Format</button>
+        </div>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:16px;">
+        <div class="kpi">
+          <div><div class="kpi-label">Total Murid</div><div class="kpi-val">${students.length}</div><div class="kpi-sub">Fase Fondasi</div></div>
+          <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">Rapor Siap Cetak</div><div class="kpi-val">${readyCount}/${students.length}</div><div class="kpi-sub">2 format tersimpan aman</div></div>
+          <div class="kpi-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">Kokurikuler Aktif</div><div class="kpi-val">${state.data.cocurricular.length}</div><div class="kpi-sub">Projek &amp; G7KAIH</div></div>
+          <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        </div>
+        <div class="kpi">
+          <div><div class="kpi-label">Rata-rata Kehadiran</div><div class="kpi-val">${estAttendancePct}%</div><div class="kpi-sub">Semester ${esc(s.semester)}</div></div>
+          <div class="kpi-icon amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Progres Kelengkapan Asesmen &amp; Rapor per Murid</span></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>Nama Murid</th><th>Ceklis TP</th><th>Anekdot &amp; Karya</th><th>Kokurikuler</th><th>Status Rapor</th><th>Pintasan</th></tr>
+            </thead>
+            <tbody>
+              ${students.map(st => {
+                const a = ensureAssessment(st.id);
+                const r = ensureReport(st.id);
+                const ckCount = Object.keys(a.checklist||{}).length;
+                const ccCount = state.data.cocurricular.filter(c => c.assessments?.[st.id]?.narrative).length;
+                return `
+                  <tr>
+                    <td><strong>${esc(st.nama)}</strong><div style="font-size:11.5px;color:var(--text-soft);">NIS: ${esc(st.nis)} · ${esc(st.usiaLabel || '')}</div></td>
+                    <td><span class="badge ${ckCount>0?'badge-teal':'badge-gray'}">${ckCount} TP</span></td>
+                    <td>${(a.anecdotes?.length||0)} anekdot · ${(a.works?.length||0)} karya</td>
+                    <td><span class="badge ${ccCount>0?'badge-amber':'badge-gray'}">${ccCount}/${state.data.cocurricular.length} keg.</span></td>
+                    <td><span class="badge ${r.status==='ready'?'badge-green':'badge-amber'}">${r.status==='ready'?'Siap Cetak':'Dalam Proses'}</span></td>
+                    <td>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-xs btn-soft" data-go-rp="${st.id}">Editor Rapor</button>
+                        <button type="button" class="btn btn-xs btn-primary" data-go-pv="${st.id}">Pratinjau A4</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    main.querySelector('#dash-cmp').onclick = openCompareModal;
+    main.querySelector('#bn-cmp').onclick = openCompareModal;
+    main.querySelector('#dash-preview').onclick = () => { state.view = 'preview'; render(); };
+    main.querySelector('#bn-sep').onclick = () => { s.reportFormat = 'terpisah'; saveData(); toast('Beralih ke Bentuk Terpisah.'); render(); };
+    main.querySelector('#bn-int').onclick = () => { s.reportFormat = 'terintegrasi'; saveData(); toast('Beralih ke Bentuk Terintegrasi.'); render(); };
+    main.querySelectorAll('[data-go-rp]').forEach(b => b.onclick = () => { state.activeStudentId = b.dataset.goRp; state.view = 'reports'; render(); });
+    main.querySelectorAll('[data-go-pv]').forEach(b => b.onclick = () => { state.activeStudentId = b.dataset.goPv; state.view = 'preview'; render(); });
+  }
+
+  /* ================= VIEW 2: SCHOOL SETTINGS & FORMAT ================= */
+  function renderSchool(main) {
+    const s = state.data.school;
+    const isInt = s.reportFormat === 'terintegrasi';
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div>
+          <h2>Pengaturan Satuan &amp; Bentuk Rapor</h2>
+          <p>Atur identitas kop, unggah logo, serta pilih bentuk rapor PAUD resmi (Terpisah atau Terintegrasi).</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="sc-save">Simpan Pengaturan</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Pilihan Bentuk Rapor PAUD Utama (PPA Edisi Revisi 2025)</span>
+          <button type="button" class="btn btn-xs" id="sc-cmp">Bandingkan 2 Format</button>
+        </div>
+        <div class="grid grid-2">
+          <div class="format-card ${!isInt?'selected':''}" id="fc-sep">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="check-row" style="font-weight:800;color:var(--primary);"><input type="radio" name="rfmt" value="terpisah" ${!isInt?'checked':''}> Bentuk 1: Terpisah</label>
+              <span class="badge badge-teal">Intrakurikuler &amp; Kokurikuler</span>
+            </div>
+            <div class="mini-sheet">
+              <div class="mini-bar" style="width:45%;background:#0F766E;"></div>
+              <div class="mini-block cp">A. Pembelajaran Intrakurikuler (3 Elemen CP)</div>
+              <div class="mini-block coco">B. Kokurikuler (Kartu Kegiatan + DPL)</div>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">Sub-opsi khusus Bentuk Terpisah:</div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <label class="check-row" style="font-size:12px;"><input type="checkbox" id="opt-sep-pb" ${s.sepPageBreak?'checked':''}> Mulai Bagian Kokurikuler pada halaman baru (page break)</label>
+              <label class="check-row" style="font-size:12px;"><input type="checkbox" id="opt-sep-dpl" ${s.sepShowDpl?'checked':''}> Tampilkan lencana Dimensi Profil Lulusan (DPL)</label>
+              <label class="check-row" style="font-size:12px;"><input type="checkbox" id="opt-sep-form" ${s.sepShowForm?'checked':''}> Tampilkan keterangan bentuk kegiatan (Projek / G7KAIH)</label>
+            </div>
+          </div>
+
+          <div class="format-card amber ${isInt?'selected':''}" id="fc-int">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="check-row" style="font-weight:800;color:var(--amber-hover);"><input type="radio" name="rfmt" value="terintegrasi" ${isInt?'checked':''}> Bentuk 2: Terintegrasi</label>
+              <span class="badge badge-amber">Menyatu dalam 3 CP</span>
+            </div>
+            <div class="mini-sheet">
+              <div class="mini-bar" style="width:55%;background:#D97706;"></div>
+              <div class="mini-block mix">A.1 Nilai Agama &amp; Budi Pekerti (+ Kokurikuler)</div>
+              <div class="mini-block mix">A.2 Jati Diri (+ Kokurikuler)</div>
+              <div class="mini-block mix">A.3 Literasi, Math, Sains, Tek, Rekayasa &amp; Seni</div>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">Sub-opsi khusus Bentuk Terintegrasi:</div>
+            <label class="check-row" style="font-size:12px;"><input type="checkbox" id="opt-int-fn" ${s.intShowFootnote?'checked':''}> Tampilkan catatan kaki ringkas nama kegiatan kokurikuler di bawah elemen CP</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tabel Pemetaan 8 Dimensi Profil Lulusan (DPL) ke 3 Elemen CP</div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">Digunakan saat mode <strong>Terintegrasi</strong> untuk menentukan di Elemen CP mana pengalaman kokurikuler anak akan dilebur.</p>
+        <div class="grid grid-2">
+          ${DPL_LIST.map(d => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);">
+              <span style="font-size:12.5px;font-weight:600;">${esc(d)}</span>
+              <select class="dpl-map-sel" data-dpl="${esc(d)}" style="width:170px;padding:5px 8px;font-size:12px;">
+                ${ELEMENTS.map(e => `<option value="${e.id}" ${(s.dplMap?.[d]||DEFAULT_DPL_MAP[d])===e.id?'selected':''}>${esc(e.code)}: ${esc(e.id==='lmstrs'?'Literasi dkk':e.short)}</option>`).join('')}
+              </select>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:15px;">
+        <div class="card">
+          <div class="card-title">Identitas Satuan &amp; Logo Kop</div>
+          <div class="grid grid-2">
+            <div class="field" style="grid-column:1/-1;"><label>Nama Satuan Pendidikan</label><input type="text" id="sc-name" value="${esc(s.name)}"></div>
+            <div class="field"><label>NPSN</label><input type="text" id="sc-npsn" value="${esc(s.npsn)}"></div>
+            <div class="field"><label>Kelompok / Kelas</label><input type="text" id="sc-kel" value="${esc(s.kelompok)}"></div>
+            <div class="field" style="grid-column:1/-1;"><label>Alamat Jalan</label><input type="text" id="sc-alamat" value="${esc(s.alamat)}"></div>
+            <div class="field"><label>Kelurahan / Desa</label><input type="text" id="sc-desa" value="${esc(s.desa)}"></div>
+            <div class="field"><label>Kecamatan</label><input type="text" id="sc-kec" value="${esc(s.kecamatan)}"></div>
+            <div class="field"><label>Kabupaten / Kota</label><input type="text" id="sc-kab" value="${esc(s.kabkota)}"></div>
+            <div class="field"><label>Provinsi</label><input type="text" id="sc-prov" value="${esc(s.provinsi)}"></div>
+            <div class="field"><label>Kode Pos</label><input type="text" id="sc-pos" value="${esc(s.kodePos)}"></div>
+            <div class="field"><label>Telepon / Email</label><input type="text" id="sc-kontak" value="${esc(s.kontak)}"></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Logo Satuan Pendidikan</label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <img src="${s.logo || DEFAULT_LOGO_SVG}" style="width:46px;height:46px;object-fit:contain;border:1px solid var(--border);border-radius:8px;padding:3px;" alt="">
+                <input type="file" id="sc-logo-up" accept="image/*" style="max-width:220px;">
+                <button type="button" class="btn btn-xs" id="sc-logo-def">Pakai Logo SVG Default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Periode, Penanda Tangan &amp; Opsi Bagian</div>
+          <div class="grid grid-2">
+            <div class="field"><label>Semester</label><select id="sc-sem"><option ${s.semester==='Ganjil'?'selected':''}>Ganjil</option><option ${s.semester==='Genap'?'selected':''}>Genap</option></select></div>
+            <div class="field"><label>Tahun Ajaran</label><input type="text" id="sc-ta" value="${esc(s.tahunAjaran)}"></div>
+            <div class="field"><label>Nama Kepala Satuan</label><input type="text" id="sc-kep" value="${esc(s.kepala)}"></div>
+            <div class="field"><label>NIP Kepala</label><input type="text" id="sc-kep-nip" value="${esc(s.kepalaNip)}"></div>
+            <div class="field"><label>Nama Pendidik / Wali Kelas</label><input type="text" id="sc-guru" value="${esc(s.guru)}"></div>
+            <div class="field"><label>NIP Pendidik</label><input type="text" id="sc-guru-nip" value="${esc(s.guruNip)}"></div>
+            <div class="field"><label>Kota Tanda Tangan</label><input type="text" id="sc-kota" value="${esc(s.kotaRapor)}"></div>
+            <div class="field"><label>Tanggal Rapor</label><input type="date" id="sc-tgl" value="${esc(s.tanggalRapor)}"></div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;">
+            <label class="check-row"><input type="checkbox" id="op-ph" ${s.opts.showPhotos?'checked':''}> Tampilkan Foto Dokumentasi</label>
+            <label class="check-row"><input type="checkbox" id="op-gr" ${s.opts.showGrowth?'checked':''}> Tampilkan Pertumbuhan Fisik (TB, BB, Lingkar Kepala)</label>
+            <label class="check-row"><input type="checkbox" id="op-at" ${s.opts.showAttendance?'checked':''}> Tampilkan Ketidakhadiran</label>
+            <label class="check-row"><input type="checkbox" id="op-ex" ${s.opts.showExtra?'checked':''}> Tampilkan Ekstrakurikuler (opsional)</label>
+            <label class="check-row"><input type="checkbox" id="op-rf" ${s.opts.showReflection?'checked':''}> Tampilkan Kotak Refleksi Orang Tua</label>
+          </div>
+        </div>
+      </div>
+    `;
+
+    main.querySelector('#sc-cmp').onclick = openCompareModal;
+    main.querySelector('#fc-sep').addEventListener('click', () => { s.reportFormat = 'terpisah'; saveData(true); render(); });
+    main.querySelector('#fc-int').addEventListener('click', () => { s.reportFormat = 'terintegrasi'; saveData(true); render(); });
+    main.querySelector('#sc-logo-up').addEventListener('change', e => {
+      if (e.target.files[0]) compressImage(e.target.files[0], 220, 0.85, url => { s.logo = url; saveData(); render(); toast('Logo satuan diperbarui.'); });
+    });
+    main.querySelector('#sc-logo-def').onclick = () => { s.logo = DEFAULT_LOGO_SVG; saveData(); render(); };
+    main.querySelector('#sc-save').onclick = () => {
+      s.name = main.querySelector('#sc-name').value.trim() || s.name;
+      s.npsn = main.querySelector('#sc-npsn').value.trim();
+      s.kelompok = main.querySelector('#sc-kel').value.trim();
+      s.alamat = main.querySelector('#sc-alamat').value.trim();
+      s.desa = main.querySelector('#sc-desa').value.trim();
+      s.kecamatan = main.querySelector('#sc-kec').value.trim();
+      s.kabkota = main.querySelector('#sc-kab').value.trim();
+      s.provinsi = main.querySelector('#sc-prov').value.trim();
+      s.kodePos = main.querySelector('#sc-pos').value.trim();
+      s.kontak = main.querySelector('#sc-kontak').value.trim();
+      s.semester = main.querySelector('#sc-sem').value;
+      s.tahunAjaran = main.querySelector('#sc-ta').value.trim();
+      s.kepala = main.querySelector('#sc-kep').value.trim();
+      s.kepalaNip = main.querySelector('#sc-kep-nip').value.trim();
+      s.guru = main.querySelector('#sc-guru').value.trim();
+      s.guruNip = main.querySelector('#sc-guru-nip').value.trim();
+      s.kotaRapor = main.querySelector('#sc-kota').value.trim();
+      s.tanggalRapor = main.querySelector('#sc-tgl').value;
+      s.sepPageBreak = main.querySelector('#opt-sep-pb').checked;
+      s.sepShowDpl = main.querySelector('#opt-sep-dpl').checked;
+      s.sepShowForm = main.querySelector('#opt-sep-form').checked;
+      s.intShowFootnote = main.querySelector('#opt-int-fn').checked;
+      s.opts = {
+        showPhotos: main.querySelector('#op-ph').checked,
+        showGrowth: main.querySelector('#op-gr').checked,
+        showAttendance: main.querySelector('#op-at').checked,
+        showExtra: main.querySelector('#op-ex').checked,
+        showReflection: main.querySelector('#op-rf').checked
+      };
+      main.querySelectorAll('.dpl-map-sel').forEach(sel => { s.dplMap[sel.dataset.dpl] = sel.value; });
+      saveData(); toast('Pengaturan & pemetaan DPL disimpan.'); render();
+    };
+  }
+
+  /* ================= VIEW 3: STUDENTS & PRESENSI ================= */
+  function renderStudents(main) {
+    const tab = state.subTab.students || 'biodata';
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h2>Data Murid &amp; Presensi</h2><p>Biodata, tumbuh kembang fisik (TB, BB, LK), serta rekap ketidakhadiran rapor.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="st-imp">Impor CSV</button>
+          <button type="button" class="btn" id="st-exp">Ekspor CSV</button>
+          <button type="button" class="btn btn-primary" id="st-add">+ Tambah Murid</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab ${tab==='biodata'?'active':''}" data-tab="biodata">Biodata &amp; Tumbuh Kembang</button>
+        <button type="button" class="tab ${tab==='presensi'?'active':''}" data-tab="presensi">Presensi &amp; Rekap</button>
+      </div>
+      <div id="st-body"></div>
+    `;
+    main.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.subTab.students = b.dataset.tab; render(); });
+    main.querySelector('#st-imp').onclick = () => document.getElementById('csv-file').click();
+    main.querySelector('#st-exp').onclick = exportCsv;
+    main.querySelector('#st-add').onclick = () => openStudentModal(null);
+
+    const body = main.querySelector('#st-body');
+    if (tab === 'biodata') {
+      body.innerHTML = `
+        <div class="card"><div class="table-wrap"><table class="data">
+          <thead><tr><th>Murid</th><th>NIS / NISN</th><th>TTL &amp; Orang Tua</th><th>TB / BB / LK</th><th>Aksi</th></tr></thead>
+          <tbody>
+            ${state.data.students.map(s => `
+              <tr>
+                <td><strong>${esc(s.nama)}</strong><div style="font-size:11.5px;color:var(--text-soft);">${esc(s.jk)} · ${esc(s.usiaLabel||'')}</div></td>
+                <td>${esc(s.nis||'-')}<div style="font-size:11px;color:var(--text-soft);">NISN: ${esc(s.nisn||'-')}</div></td>
+                <td>${esc(s.tempatLahir||'-')}, ${esc(fmtDate(s.tglLahir))}<div style="font-size:11.5px;color:var(--text-muted);">${esc(s.ortu||'-')}</div></td>
+                <td>${esc(s.tb||'-')} cm / ${esc(s.bb||'-')} kg / ${esc(s.lk||'-')} cm</td>
+                <td><div style="display:flex;gap:5px;"><button type="button" class="btn btn-xs" data-ed="${s.id}">Edit</button><button type="button" class="btn btn-xs btn-danger" data-dl="${s.id}">Hapus</button></div></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table></div></div>
+      `;
+      body.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openStudentModal(b.dataset.ed));
+      body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+        confirmModal('Hapus Murid?', 'Data asesmen dan rapor murid ini juga akan dihapus.', () => {
+          state.data.students = state.data.students.filter(x => x.id !== b.dataset.dl);
+          delete state.data.assessments[b.dataset.dl]; delete state.data.reports[b.dataset.dl];
+          saveData(); toast('Murid dihapus.'); render();
+        }, 'Hapus');
+      });
+    } else {
+      const d = state.attendanceDate;
+      const log = state.data.attendanceLogs[d] || {};
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-title"><span>Rekap Ketidakhadiran Semester (Tampil di Rapor)</span><button type="button" class="btn btn-sm btn-primary" id="att-save">Simpan Rekap</button></div>
+          <div class="table-wrap"><table class="data">
+            <thead><tr><th>Nama Murid</th><th>Sakit (hari)</th><th>Izin (hari)</th><th>Tanpa Keterangan (hari)</th></tr></thead>
+            <tbody>
+              ${state.data.students.map(s => `
+                <tr>
+                  <td><strong>${esc(s.nama)}</strong></td>
+                  <td><input type="number" min="0" style="max-width:90px;" class="as" data-id="${s.id}" value="${s.kehadiran?.s||0}"></td>
+                  <td><input type="number" min="0" style="max-width:90px;" class="ai" data-id="${s.id}" value="${s.kehadiran?.i||0}"></td>
+                  <td><input type="number" min="0" style="max-width:90px;" class="aa" data-id="${s.id}" value="${s.kehadiran?.a||0}"></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Presensi Harian</span><input type="date" id="att-date" value="${esc(d)}" style="width:auto;"></div>
+          <div class="table-wrap"><table class="data">
+            <thead><tr><th>Nama Murid</th><th>Status ${esc(fmtDate(d))}</th></tr></thead>
+            <tbody>
+              ${state.data.students.map(s => `
+                <tr>
+                  <td><strong>${esc(s.nama)}</strong></td>
+                  <td><div class="chip-group">
+                    ${['H','S','I','A'].map(c => `<label class="chip-check"><input type="radio" name="d_${s.id}" value="${c}" data-id="${s.id}" ${(log[s.id]||'H')===c?'checked':''}> ${c==='H'?'Hadir':c==='S'?'Sakit':c==='I'?'Izin':'Alpa'}</label>`).join('')}
+                  </div></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table></div>
+        </div>
+      `;
+      body.querySelector('#att-save').onclick = () => {
+        state.data.students.forEach(s => {
+          s.kehadiran = {
+            s: Math.max(0, parseInt(body.querySelector(`.as[data-id="${s.id}"]`).value,10)||0),
+            i: Math.max(0, parseInt(body.querySelector(`.ai[data-id="${s.id}"]`).value,10)||0),
+            a: Math.max(0, parseInt(body.querySelector(`.aa[data-id="${s.id}"]`).value,10)||0)
+          };
+        });
+        saveData(); toast('Rekap ketidakhadiran disimpan.');
+      };
+      body.querySelector('#att-date').onchange = e => { state.attendanceDate = e.target.value || todayStr(); render(); };
+      body.querySelectorAll('input[type="radio"][data-id]').forEach(r => r.onchange = () => {
+        if (!state.data.attendanceLogs[d]) state.data.attendanceLogs[d] = {};
+        state.data.attendanceLogs[d][r.dataset.id] = r.value; saveData(true);
+      });
+    }
+  }
+
+  function openStudentModal(id) {
+    const ex = id ? getStudent(id) : null;
+    const s = ex || { nama:'', panggilan:'', nis:'', nisn:'', jk:'Perempuan', tempatLahir:'', tglLahir:'', usiaLabel:'5 thn', kelompok:state.data.school.kelompok, ortu:'', alamat:'', tb:'', bb:'', lk:'', catatanKesehatan:'' };
+    openModal(ex?'Edit Murid':'Tambah Murid', `
+      <div class="grid grid-2">
+        <div class="field" style="grid-column:1/-1;"><label>Nama Lengkap *</label><input type="text" id="sm-nama" value="${esc(s.nama)}"></div>
+        <div class="field"><label>Nama Panggilan</label><input type="text" id="sm-pang" value="${esc(s.panggilan)}"></div>
+        <div class="field"><label>Jenis Kelamin</label><select id="sm-jk"><option ${s.jk==='Perempuan'?'selected':''}>Perempuan</option><option ${s.jk==='Laki-laki'?'selected':''}>Laki-laki</option></select></div>
+        <div class="field"><label>NIS</label><input type="text" id="sm-nis" value="${esc(s.nis)}"></div>
+        <div class="field"><label>NISN</label><input type="text" id="sm-nisn" value="${esc(s.nisn)}"></div>
+        <div class="field"><label>Tempat Lahir</label><input type="text" id="sm-tmp" value="${esc(s.tempatLahir)}"></div>
+        <div class="field"><label>Tanggal Lahir</label><input type="date" id="sm-tgl" value="${esc(s.tglLahir)}"></div>
+        <div class="field"><label>Usia</label><input type="text" id="sm-usia" value="${esc(s.usiaLabel)}"></div>
+        <div class="field"><label>Orang Tua / Wali</label><input type="text" id="sm-ortu" value="${esc(s.ortu)}"></div>
+        <div class="field" style="grid-column:1/-1;"><label>Alamat</label><input type="text" id="sm-alm" value="${esc(s.alamat)}"></div>
+        <div class="field"><label>Tinggi Badan (cm)</label><input type="text" id="sm-tb" value="${esc(s.tb)}"></div>
+        <div class="field"><label>Berat Badan (kg)</label><input type="text" id="sm-bb" value="${esc(s.bb)}"></div>
+        <div class="field"><label>Lingkar Kepala (cm)</label><input type="text" id="sm-lk" value="${esc(s.lk)}"></div>
+        <div class="field"><label>Catatan Kesehatan</label><input type="text" id="sm-kes" value="${esc(s.catatanKesehatan)}"></div>
+      </div>`,
+      `<button type="button" class="btn" id="sm-c">Batal</button><button type="button" class="btn btn-primary" id="sm-s">Simpan</button>`
+    );
+    dlg.querySelector('#sm-c').onclick = closeModal;
+    dlg.querySelector('#sm-s').onclick = () => {
+      const nama = dlg.querySelector('#sm-nama').value.trim();
+      if (!nama) return toast('Nama wajib diisi.', true);
+      const item = {
+        id: ex ? ex.id : uid('s'), nama,
+        panggilan: dlg.querySelector('#sm-pang').value.trim() || nama.split(' ')[0],
+        jk: dlg.querySelector('#sm-jk').value, nis: dlg.querySelector('#sm-nis').value.trim(), nisn: dlg.querySelector('#sm-nisn').value.trim(),
+        tempatLahir: dlg.querySelector('#sm-tmp').value.trim(), tglLahir: dlg.querySelector('#sm-tgl').value,
+        usiaLabel: dlg.querySelector('#sm-usia').value.trim(), kelompok: state.data.school.kelompok,
+        ortu: dlg.querySelector('#sm-ortu').value.trim(), alamat: dlg.querySelector('#sm-alm').value.trim(),
+        tb: dlg.querySelector('#sm-tb').value.trim(), bb: dlg.querySelector('#sm-bb').value.trim(), lk: dlg.querySelector('#sm-lk').value.trim(),
+        catatanKesehatan: dlg.querySelector('#sm-kes').value.trim(),
+        kehadiran: ex?.kehadiran || { s: 0, i: 0, a: 0 }
+      };
+      if (ex) Object.assign(ex, item); else { state.data.students.push(item); state.activeStudentId = item.id; }
+      saveData(); closeModal(); toast('Data murid disimpan.'); render();
+    };
+  }
+
+  function exportCsv() {
+    const h = 'nama,panggilan,nis,nisn,jk,ortu,tb,bb,lk,sakit,izin,alpa\n';
+    const r = state.data.students.map(s => [s.nama,s.panggilan,s.nis,s.nisn,s.jk,s.ortu,s.tb,s.bb,s.lk,s.kehadiran?.s||0,s.kehadiran?.i||0,s.kehadiran?.a||0].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+    downloadFile('data_murid_paud.csv', h + r, 'text/csv;charset=utf-8');
+    toast('CSV murid diunduh.');
+  }
+
+  /* ================= VIEW 4: BANK CP & TP ================= */
+  function renderCurriculum(main) {
+    const tab = state.subTab.curriculum || 'cp';
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h2>Bank CP &amp; Tujuan Pembelajaran</h2><p>3 Elemen CP Fase Fondasi, 14 Sub-elemen resmi, dan 6 Kemampuan Fondasi (Transisi PAUD–SD).</p></div>
+        ${tab==='cp'?`<button type="button" class="btn btn-primary" id="tp-add">+ Tambah TP</button>`:''}
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab ${tab==='cp'?'active':''}" data-tab="cp">3 Elemen CP &amp; 14 Sub-elemen</button>
+        <button type="button" class="tab ${tab==='found'?'active':''}" data-tab="found">6 Kemampuan Fondasi</button>
+      </div>
+      <div id="cur-body"></div>
+    `;
+    main.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.subTab.curriculum = b.dataset.tab; render(); });
+    main.querySelector('#tp-add')?.addEventListener('click', () => openTpModal(null));
+    const body = main.querySelector('#cur-body');
+
+    if (tab === 'cp') {
+      body.innerHTML = ELEMENTS.map(el => `
+        <div class="card">
+          <div class="card-title"><span><span class="badge badge-teal" style="margin-right:6px;">${esc(el.code)}</span>${esc(el.name)}</span></div>
+          ${el.subElements.map(sub => {
+            const tps = state.data.tps.filter(t => t.subId === sub.id);
+            return `<div style="padding:9px 11px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--surface-2);">
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:5px;">${esc(sub.text)}</div>
+              ${tps.map(tp => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:6px;padding:5px 9px;margin-top:4px;">
+                <span style="font-size:12.5px;">${esc(tp.text)}</span>
+                <div style="display:flex;gap:4px;"><button type="button" class="btn btn-xs" data-te="${tp.id}">Edit</button><button type="button" class="btn btn-xs btn-danger" data-td="${tp.id}">Hapus</button></div>
+              </div>`).join('')}
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('');
+      body.querySelectorAll('[data-te]').forEach(b => b.onclick = () => openTpModal(b.dataset.te));
+      body.querySelectorAll('[data-td]').forEach(b => b.onclick = () => {
+        confirmModal('Hapus TP?', 'TP akan dihapus dari bank ceklis.', () => {
+          state.data.tps = state.data.tps.filter(t => t.id !== b.dataset.td); saveData(); render();
+        }, 'Hapus');
+      });
+    } else {
+      body.innerHTML = `<div class="grid grid-2">${FOUNDATIONS.map((f,i) => `<div class="card"><span class="badge badge-blue" style="margin-bottom:6px;">Fondasi ${i+1}</span><div style="font-weight:700;font-size:14px;">${esc(f.title)}</div></div>`).join('')}</div>`;
+    }
+  }
+
+  function openTpModal(id) {
+    const ex = id ? state.data.tps.find(t => t.id === id) : null;
+    const subs = ELEMENTS.flatMap(e => e.subElements.map(s => ({ ...s, elId: e.id, code: e.code })));
+    openModal(ex?'Edit TP':'Tambah TP', `
+      <div class="field" style="margin-bottom:10px;"><label>Sub-elemen CP</label>
+        <select id="tp-sub">${subs.map(s=>`<option value="${s.id}" data-el="${s.elId}" ${(ex?.subId||subs[0].id)===s.id?'selected':''}>[${s.code}] ${esc(s.text.slice(0,80))}…</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Rumusan Tujuan Pembelajaran</label><textarea id="tp-tx">${esc(ex?.text||'')}</textarea></div>`,
+      `<button type="button" class="btn" id="tp-c">Batal</button><button type="button" class="btn btn-primary" id="tp-s">Simpan</button>`
+    );
+    dlg.querySelector('#tp-c').onclick = closeModal;
+    dlg.querySelector('#tp-s').onclick = () => {
+      const sel = dlg.querySelector('#tp-sub'), text = dlg.querySelector('#tp-tx').value.trim();
+      if (!text) return toast('Rumusan TP wajib diisi.', true);
+      if (ex) { ex.subId = sel.value; ex.elementId = sel.options[sel.selectedIndex].dataset.el; ex.text = text; }
+      else state.data.tps.push({ id: uid('tp'), elementId: sel.options[sel.selectedIndex].dataset.el, subId: sel.value, text });
+      saveData(); closeModal(); toast('TP disimpan.'); render();
+    };
+  }
+
+  /* ================= VIEW 5: ASESMEN AUTENTIK (INTRAKURIKULER) ================= */
+  function renderAssessment(main) {
+    const tab = state.subTab.assessment || 'checklist';
+    const student = getStudent();
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h2>Asesmen Autentik (Intrakurikuler)</h2><p>Observasi kualitatif harian guru. Label internal tidak ditampilkan sebagai skor di rapor.</p></div>
+      </div>
+      ${studentSelectorHtml()}
+      <div class="tabs">
+        <button type="button" class="tab ${tab==='checklist'?'active':''}" data-tab="checklist">Ceklis TP</button>
+        <button type="button" class="tab ${tab==='anecdote'?'active':''}" data-tab="anecdote">Catatan Anekdot</button>
+        <button type="button" class="tab ${tab==='work'?'active':''}" data-tab="work">Hasil Karya</button>
+        <button type="button" class="tab ${tab==='portfolio'?'active':''}" data-tab="portfolio">Portofolio</button>
+      </div>
+      <div id="asmt-body"></div>
+    `;
+    bindStudentSelector(main);
+    main.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.subTab.assessment = b.dataset.tab; render(); });
+    if (!student) return;
+    const asmt = ensureAssessment(student.id);
+    const body = main.querySelector('#asmt-body');
+
+    if (tab === 'checklist') {
+      body.innerHTML = `
+        <div class="callout" style="margin-bottom:12px;"><strong>Catatan internal guru:</strong> Skala <em>Belum Muncul / Mulai Muncul / Sudah Muncul</em> hanya untuk dokumentasi observasi guru dan <strong>tidak ditampilkan sebagai angka/skor di rapor</strong>.</div>
+        <div class="card">
+          <div class="card-title"><span>Ceklis TP — ${esc(student.nama)}</span><button type="button" class="btn btn-sm btn-primary" id="ck-save">Simpan Ceklis</button></div>
+          ${ELEMENTS.map(el => `
+            <h4 style="margin:12px 0 6px;color:var(--primary);font-size:13.5px;">${esc(el.code)}: ${esc(el.name)}</h4>
+            <div class="table-wrap"><table class="data">
+              <thead><tr><th style="width:42%;">Tujuan Pembelajaran</th><th style="width:22%;">Status Internal</th><th>Catatan Observasi</th></tr></thead>
+              <tbody>
+                ${state.data.tps.filter(t=>t.elementId===el.id).map(tp => {
+                  const r = asmt.checklist[tp.id] || { status:'', note:'' };
+                  return `<tr><td>${esc(tp.text)}</td>
+                    <td><select class="ck-s" data-tp="${tp.id}"><option value="">—</option>${['Belum Muncul','Mulai Muncul','Sudah Muncul'].map(o=>`<option ${r.status===o?'selected':''}>${o}</option>`).join('')}</select></td>
+                    <td><input type="text" class="ck-n" data-tp="${tp.id}" value="${esc(r.note)}" placeholder="Catatan faktual"></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table></div>
+          `).join('')}
+        </div>
+      `;
+      body.querySelector('#ck-save').onclick = () => {
+        state.data.tps.forEach(tp => {
+          const status = body.querySelector(`.ck-s[data-tp="${tp.id}"]`).value;
+          const note = body.querySelector(`.ck-n[data-tp="${tp.id}"]`).value.trim();
+          if (status || note) asmt.checklist[tp.id] = { status, note }; else delete asmt.checklist[tp.id];
+        });
+        saveData(); toast('Ceklis TP disimpan.');
+      };
+    } else if (tab === 'anecdote') {
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-title"><span>Catatan Anekdot — ${esc(student.nama)}</span><button type="button" class="btn btn-sm btn-primary" id="an-add">+ Tambah Anekdot</button></div>
+          ${asmt.anecdotes.length===0?'<p style="color:var(--text-muted);margin:0;">Belum ada catatan anekdot.</p>':asmt.anecdotes.map(a => `
+            <div style="border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:9px;background:var(--surface-2);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+                <strong>${esc(a.context)} · <span style="font-weight:500;color:var(--text-soft);">${esc(fmtDate(a.date))}</span></strong>
+                <button type="button" class="btn btn-xs btn-danger" data-adel="${a.id}">Hapus</button>
+              </div>
+              <p style="margin:0 0 4px;font-size:13px;">${esc(a.event)}</p>
+              <div style="font-size:12px;color:var(--text-muted);"><strong>Umpan balik:</strong> ${esc(a.feedback||'-')}</div>
+            </div>`).join('')}
+        </div>
+      `;
+      body.querySelector('#an-add').onclick = () => openAnecdoteModal(student.id);
+      body.querySelectorAll('[data-adel]').forEach(b => b.onclick = () => {
+        asmt.anecdotes = asmt.anecdotes.filter(x => x.id !== b.dataset.adel); saveData(); render();
+      });
+    } else if (tab === 'work') {
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-title"><span>Hasil Karya — ${esc(student.nama)}</span><button type="button" class="btn btn-sm btn-primary" id="wk-add">+ Tambah Karya</button></div>
+          <div class="gallery-grid">
+            ${asmt.works.map(w => `
+              <div class="work-card">
+                ${w.photo?`<img src="${w.photo}" class="work-img" alt="">`:`<div class="work-img">Tanpa foto</div>`}
+                <div class="work-body">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:11px;color:var(--text-soft);">${esc(fmtDate(w.date))}</span>
+                    ${w.includeInReport?'<span class="badge badge-teal">Foto Rapor</span>':''}
+                  </div>
+                  <h4>${esc(w.title)}</h4>
+                  <p>${esc(w.desc)}</p>
+                  <button type="button" class="btn btn-xs btn-danger" style="margin-top:auto;align-self:flex-start;" data-wdel="${w.id}">Hapus</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      body.querySelector('#wk-add').onclick = () => openWorkModal(student.id);
+      body.querySelectorAll('[data-wdel]').forEach(b => b.onclick = () => {
+        asmt.works = asmt.works.filter(x => x.id !== b.dataset.wdel); saveData(); render();
+      });
+    } else {
+      const f = state.portfolioFilter;
+      const items = [
+        ...asmt.anecdotes.map(a => ({ kind: 'Anekdot', date: a.date, title: a.context, text: a.event, els: a.elements||[], photo: '' })),
+        ...asmt.works.map(w => ({ kind: 'Hasil Karya', date: w.date, title: w.title, text: w.desc, els: w.elements||[], photo: w.photo }))
+      ].filter(it => f === 'all' || it.els.includes(f)).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+
+      body.innerHTML = `
+        <div class="card">
+          <div class="card-title">
+            <span>Linimasa Portofolio Intrakurikuler</span>
+            <select id="pf-fil" style="width:auto;font-size:12px;">
+              <option value="all" ${f==='all'?'selected':''}>Semua Elemen CP</option>
+              ${ELEMENTS.map(e => `<option value="${e.id}" ${f===e.id?'selected':''}>${esc(e.code)}: ${esc(e.short)}</option>`).join('')}
+            </select>
+          </div>
+          ${items.length===0?'<p style="color:var(--text-muted);margin:0;">Belum ada bukti portofolio.</p>':`
+            <div class="timeline">
+              ${items.map(it => `<div class="tl-item">
+                <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                  <strong>${esc(it.title)}</strong>
+                  <span class="badge badge-teal">${esc(it.kind)} · ${esc(fmtDate(it.date))}</span>
+                </div>
+                <p style="margin:0;font-size:12.5px;color:var(--text-muted);">${esc(it.text)}</p>
+                ${it.photo?`<img src="${it.photo}" style="max-height:130px;border-radius:6px;margin-top:8px;border:1px solid var(--border);" alt="">`:''}
+              </div>`).join('')}
+            </div>
+          `}
+        </div>
+      `;
+      body.querySelector('#pf-fil').onchange = e => { state.portfolioFilter = e.target.value; render(); };
+    }
+  }
+
+  function openAnecdoteModal(sid) {
+    openModal('Tambah Catatan Anekdot', `
+      <div class="grid grid-2">
+        <div class="field"><label>Tanggal</label><input type="date" id="an-d" value="${todayStr()}"></div>
+        <div class="field"><label>Konteks / Sentra</label><input type="text" id="an-c" placeholder="Sentra Balok / Halaman"></div>
+        <div class="field" style="grid-column:1/-1;"><label>Peristiwa Teramati</label><textarea id="an-e"></textarea></div>
+        <div class="field" style="grid-column:1/-1;"><label>Elemen CP</label><div class="chip-group">
+          ${ELEMENTS.map(e=>`<label class="chip-check"><input type="checkbox" class="an-el" value="${e.id}"> ${e.code}</label>`).join('')}
+        </div></div>
+        <div class="field" style="grid-column:1/-1;"><label>Umpan Balik Guru</label><input type="text" id="an-f"></div>
+      </div>`,
+      `<button type="button" class="btn" id="an-x">Batal</button><button type="button" class="btn btn-primary" id="an-s">Simpan</button>`
+    );
+    dlg.querySelector('#an-x').onclick = closeModal;
+    dlg.querySelector('#an-s').onclick = () => {
+      const ev = dlg.querySelector('#an-e').value.trim(); if (!ev) return toast('Peristiwa wajib diisi.', true);
+      ensureAssessment(sid).anecdotes.push({
+        id: uid('an'), date: dlg.querySelector('#an-d').value, context: dlg.querySelector('#an-c').value.trim()||'Kegiatan Bermain',
+        event: ev, elements: Array.from(dlg.querySelectorAll('.an-el:checked')).map(x=>x.value), feedback: dlg.querySelector('#an-f').value.trim()
+      });
+      saveData(); closeModal(); toast('Anekdot disimpan.'); render();
+    };
+  }
+
+  function openWorkModal(sid) {
+    let photo = ART_KOLASE;
+    openModal('Tambah Hasil Karya', `
+      <div class="grid grid-2">
+        <div class="field"><label>Tanggal</label><input type="date" id="wk-d" value="${todayStr()}"></div>
+        <div class="field"><label>Judul Karya *</label><input type="text" id="wk-t"></div>
+        <div class="field" style="grid-column:1/-1;"><label>Foto Karya (unggah atau pilih ilustrasi SVG)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="file" id="wk-up" accept="image/*" style="max-width:210px;">
+            <select id="wk-pre" style="max-width:220px;">${PRESET_WORKS.map(p=>`<option value="${p.url}">${esc(p.label)}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="field" style="grid-column:1/-1;"><label>Deskripsi / Celoteh Anak</label><textarea id="wk-desc"></textarea></div>
+        <div class="field" style="grid-column:1/-1;"><label>Elemen CP</label><div class="chip-group">
+          ${ELEMENTS.map(e=>`<label class="chip-check"><input type="checkbox" class="wk-el" value="${e.id}" ${e.id==='lmstrs'?'checked':''}> ${e.code}</label>`).join('')}
+        </div></div>
+        <div class="field" style="grid-column:1/-1;"><label class="check-row"><input type="checkbox" id="wk-inc" checked> Sertakan sebagai foto rapor</label></div>
+      </div>`,
+      `<button type="button" class="btn" id="wk-x">Batal</button><button type="button" class="btn btn-primary" id="wk-s">Simpan</button>`
+    );
+    dlg.querySelector('#wk-pre').onchange = e => { photo = e.target.value; };
+    dlg.querySelector('#wk-up').onchange = e => { if (e.target.files[0]) compressImage(e.target.files[0], 600, 0.78, u => { photo = u; toast('Foto karya siap.'); }); };
+    dlg.querySelector('#wk-x').onclick = closeModal;
+    dlg.querySelector('#wk-s').onclick = () => {
+      const title = dlg.querySelector('#wk-t').value.trim(); if (!title) return toast('Judul wajib diisi.', true);
+      ensureAssessment(sid).works.push({
+        id: uid('wk'), date: dlg.querySelector('#wk-d').value, title, desc: dlg.querySelector('#wk-desc').value.trim(),
+        elements: Array.from(dlg.querySelectorAll('.wk-el:checked')).map(x=>x.value),
+        photo, includeInReport: dlg.querySelector('#wk-inc').checked
+      });
+      saveData(); closeModal(); toast('Hasil karya disimpan.'); render();
+    };
+  }
+
+  /* ================= VIEW 6: KOKURIKULER ================= */
+  function renderCocurricular(main) {
+    const list = state.data.cocurricular;
+    const coco = list.find(c => c.id === state.activeCocoId) || list[0];
+    if (coco) state.activeCocoId = coco.id;
+    const dplMap = state.data.school.dplMap || DEFAULT_DPL_MAP;
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h2>Kokurikuler (Panduan 2025)</h2><p>3 Bentuk Utama: Projek Kolaboratif Lintas Disiplin, G7KAIH, dan Cara Lainnya.</p></div>
+        <button type="button" class="btn btn-primary" id="cc-add">+ Tambah Kegiatan</button>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:15px;">
+        ${list.map(c => `
+          <div class="card" style="border:${c.id===coco?.id?'2px solid var(--amber)':'1px solid var(--border)'};cursor:pointer;" data-cc-pick="${c.id}">
+            <div class="card-title"><span>${esc(c.title)}</span><span class="badge badge-amber">${esc(c.alokasi)}</span></div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;"><strong>Bentuk:</strong> ${esc(c.form)}</div>
+            <div class="chip-group">
+              ${(c.dpl||[]).map(d => `<span class="badge badge-teal">${esc(d)} → ${esc(ELEMENTS.find(e=>e.id===(dplMap[d]||'nabp'))?.code)}</span>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      ${coco ? `
+        <div class="card">
+          <div class="card-title">
+            <span>Asesmen Formatif &amp; Sumatif: ${esc(coco.title)}</span>
+            <button type="button" class="btn btn-sm btn-primary" id="cc-save">Simpan Asesmen</button>
+          </div>
+          <div class="table-wrap"><table class="data">
+            <thead><tr><th>Murid</th><th style="width:180px;">Keterlibatan Internal</th><th>Deskripsi Naratif Proses &amp; Capaian</th><th style="width:140px;">Foto Rapor</th></tr></thead>
+            <tbody>
+              ${state.data.students.map(s => {
+                const a = coco.assessments?.[s.id] || { level:'', narrative:'', includePhoto:false };
+                return `<tr>
+                  <td><strong>${esc(s.nama)}</strong></td>
+                  <td><select class="cc-lv" data-id="${s.id}"><option value="">—</option>${['Mulai Berkembang','Berkembang Sesuai Harapan','Sangat Berkembang'].map(o=>`<option ${a.level===o?'selected':''}>${o}</option>`).join('')}</select></td>
+                  <td><textarea class="cc-nr" data-id="${s.id}" style="min-height:68px;">${esc(a.narrative||'')}</textarea></td>
+                  <td><label class="check-row" style="font-size:12px;"><input type="checkbox" class="cc-ip" data-id="${s.id}" ${a.includePhoto?'checked':''}> Sertakan</label></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>
+        </div>
+      ` : ''}
+    `;
+    main.querySelector('#cc-add').onclick = openCocoModal;
+    main.querySelectorAll('[data-cc-pick]').forEach(el => el.onclick = () => { state.activeCocoId = el.dataset.ccPick; render(); });
+    main.querySelector('#cc-save')?.addEventListener('click', () => {
+      if (!coco.assessments) coco.assessments = {};
+      state.data.students.forEach(s => {
+        const prev = coco.assessments[s.id] || {};
+        coco.assessments[s.id] = {
+          ...prev,
+          level: main.querySelector(`.cc-lv[data-id="${s.id}"]`).value,
+          narrative: main.querySelector(`.cc-nr[data-id="${s.id}"]`).value.trim(),
+          includePhoto: main.querySelector(`.cc-ip[data-id="${s.id}"]`).checked
+        };
+      });
+      saveData(); toast('Asesmen kokurikuler disimpan.');
+    });
+  }
+
+  function openCocoModal() {
+    openModal('Tambah Kegiatan Kokurikuler', `
+      <div class="grid grid-2">
+        <div class="field" style="grid-column:1/-1;"><label>Judul / Tema Kegiatan *</label><input type="text" id="ccm-t"></div>
+        <div class="field"><label>Bentuk Kegiatan</label><select id="ccm-f">${COCO_FORMS.map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
+        <div class="field"><label>Alokasi Waktu</label><input type="text" id="ccm-a" value="2 Minggu"></div>
+        <div class="field" style="grid-column:1/-1;"><label>Dimensi Profil Lulusan (8 DPL)</label><div class="chip-group">
+          ${DPL_LIST.map(d=>`<label class="chip-check"><input type="checkbox" class="ccm-d" value="${esc(d)}"> ${esc(d)}</label>`).join('')}
+        </div></div>
+        <div class="field" style="grid-column:1/-1;"><label>Tujuan Singkat</label><textarea id="ccm-tj" style="min-height:60px;"></textarea></div>
+      </div>`,
+      `<button type="button" class="btn" id="ccm-x">Batal</button><button type="button" class="btn btn-primary" id="ccm-s">Simpan</button>`
+    );
+    dlg.querySelector('#ccm-x').onclick = closeModal;
+    dlg.querySelector('#ccm-s').onclick = () => {
+      const title = dlg.querySelector('#ccm-t').value.trim(); if (!title) return toast('Judul wajib diisi.', true);
+      state.data.cocurricular.push({
+        id: uid('cc'), title, form: dlg.querySelector('#ccm-f').value, alokasi: dlg.querySelector('#ccm-a').value.trim(),
+        dpl: Array.from(dlg.querySelectorAll('.ccm-d:checked')).map(x=>x.value), tujuan: dlg.querySelector('#ccm-tj').value.trim(), assessments: {}
+      });
+      saveData(); closeModal(); toast('Kegiatan kokurikuler ditambahkan.'); render();
+    };
+  }
+
+  /* ================= VIEW 7: RAPOR & NARASI (DUAL FORMAT) ================= */
+  function renderReports(main) {
+    const student = getStudent();
+    const s = state.data.school;
+    const isInt = s.reportFormat === 'terintegrasi';
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div>
+          <h2>Rapor &amp; Narasi (${isInt ? 'Bentuk Terintegrasi' : 'Bentuk Terpisah'})</h2>
+          <p>Suntingan pada mode Terpisah dan Terintegrasi disimpan terpisah agar tidak pernah saling menimpa.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="rp-cmp">Bandingkan 2 Format</button>
+          ${student ? `<button type="button" class="btn btn-amber" id="rp-gen-all">Susun Semua Otomatis</button>` : ''}
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 15px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="seg-switch">
+          <button type="button" class="seg-btn ${!isInt?'active':''}" id="rp-sw-sep">Bentuk Terpisah</button>
+          <button type="button" class="seg-btn amber ${isInt?'active':''}" id="rp-sw-int">Bentuk Terintegrasi</button>
+        </div>
+        ${student ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="badge badge-teal">${Object.keys(ensureAssessment(student.id).checklist||{}).length} TP</span>
+          <span class="badge badge-teal">${(ensureAssessment(student.id).anecdotes||[]).length} Anekdot</span>
+          <span class="badge badge-teal">${(ensureAssessment(student.id).works||[]).length} Karya</span>
+          <span class="badge badge-amber">${state.data.cocurricular.filter(c=>c.assessments?.[student.id]?.narrative).length} Kokurikuler</span>
+        </div>` : ''}
+      </div>
+
+      ${studentSelectorHtml(student ? `<span class="badge ${ensureReport(student.id).status==='ready'?'badge-green':'badge-amber'}">${ensureReport(student.id).status==='ready'?'Siap Cetak':'Draf'}</span>` : '')}
+      <div id="rp-body"></div>
+    `;
+
+    bindStudentSelector(main);
+    main.querySelector('#rp-cmp').onclick = openCompareModal;
+    main.querySelector('#rp-sw-sep').onclick = () => { s.reportFormat = 'terpisah'; saveData(); render(); };
+    main.querySelector('#rp-sw-int').onclick = () => { s.reportFormat = 'terintegrasi'; saveData(); render(); };
+    if (!student) return;
+
+    const rpt = ensureReport(student.id);
+    const asmt = ensureAssessment(student.id);
+    const body = main.querySelector('#rp-body');
+
+    function langWarnHtml(text) {
+      const ws = detectLanguageWarnings(text);
+      if (!ws.length) return '';
+      return ws.map(w => `<div class="lang-warn">⚠️ <span>${esc(w)}</span></div>`).join('');
+    }
+
+    if (!isInt) {
+      // ===== MODE TERPISAH =====
+      const sep = rpt.terpisah;
+      body.innerHTML = `
+        <div class="callout" style="margin-bottom:14px;"><strong>Bagian A — Intrakurikuler murni</strong> (3 Elemen CP) dan <strong>Bagian B — Kokurikuler terpisah</strong> (kartu kegiatan + lencana DPL).</div>
+        ${ELEMENTS.map(el => {
+          const picked = (sep.photos[el.id] || []);
+          const works = (asmt.works || []).filter(w => w.photo);
+          return `
+            <div class="card">
+              <div class="card-title">
+                <span>A.${ELEMENTS.indexOf(el)+1} ${esc(el.name)}</span>
+                <button type="button" class="btn btn-xs btn-soft" data-gi="${el.id}">Susun Narasi Intrakurikuler</button>
+              </div>
+              <textarea id="sep-${el.id}" style="min-height:110px;">${esc(sep[el.id]||'')}</textarea>
+              ${langWarnHtml(sep[el.id])}
+              ${works.length ? `<div class="photo-picker-grid">
+                ${works.map(w => {
+                  const sel = picked.find(p => p.id === w.id);
+                  return `<div class="photo-pick-item ${sel?'checked':''}">
+                    <img src="${w.photo}" alt="">
+                    <label class="check-row" style="font-size:11px;"><input type="checkbox" class="sep-ph" data-el="${el.id}" data-wid="${w.id}" ${sel?'checked':''}> ${esc(w.title)}</label>
+                    <input type="text" class="sep-ph-cap" data-el="${el.id}" data-wid="${w.id}" value="${esc(sel?.caption || w.desc)}" style="padding:4px 6px;font-size:11px;">
+                  </div>`;
+                }).join('')}
+              </div>` : ''}
+            </div>
+          `;
+        }).join('')}
+
+        <h3 style="margin:20px 0 10px;color:var(--amber-hover);font-size:15px;">Bagian B — Narasi Kokurikuler (Terpisah)</h3>
+        ${state.data.cocurricular.map(c => {
+          const saved = sep.coco[c.id] || {};
+          const a = c.assessments?.[student.id] || {};
+          const nar = saved.narrative != null ? saved.narrative : (a.narrative || '');
+          return `
+            <div class="card" style="border-color:var(--amber-border);">
+              <div class="card-title">
+                <span>${esc(c.title)}</span>
+                <button type="button" class="btn btn-xs btn-amber" data-gc="${c.id}">Susun Narasi Kokurikuler</button>
+              </div>
+              <div class="chip-group" style="margin-bottom:8px;">
+                <span class="badge badge-gray">${esc(c.form)}</span>
+                ${(c.dpl||[]).map(d => `<span class="badge badge-amber">${esc(d)}</span>`).join('')}
+              </div>
+              <textarea id="sep-cc-${c.id}" style="min-height:90px;">${esc(nar)}</textarea>
+              ${langWarnHtml(nar)}
+              ${a.photo ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                <img src="${a.photo}" style="width:90px;height:58px;object-fit:cover;border-radius:6px;border:1px solid var(--amber-border);" alt="">
+                <label class="check-row" style="font-size:12px;"><input type="checkbox" id="sep-cc-ph-${c.id}" ${(saved.includePhoto ?? a.includePhoto)?'checked':''}> Tampilkan foto kokurikuler</label>
+                <input type="text" id="sep-cc-cap-${c.id}" value="${esc(saved.photoCap || a.photoCap || '')}" style="max-width:340px;font-size:12px;" placeholder="Keterangan foto">
+              </div>` : ''}
+            </div>
+          `;
+        }).join('')}
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="rp-save-d">Simpan Draf</button>
+          <button type="button" class="btn btn-primary" id="rp-save-r">Simpan &amp; Siap Cetak</button>
+          <button type="button" class="btn btn-soft" id="rp-go-pv">Pratinjau A4 &rarr;</button>
+        </div>
+      `;
+
+      function collectSep() {
+        ELEMENTS.forEach(el => {
+          sep[el.id] = body.querySelector(`#sep-${el.id}`).value.trim();
+          const ph = [];
+          body.querySelectorAll(`.sep-ph[data-el="${el.id}"]:checked`).forEach(cb => {
+            const cap = body.querySelector(`.sep-ph-cap[data-el="${el.id}"][data-wid="${cb.dataset.wid}"]`)?.value.trim() || '';
+            ph.push({ id: cb.dataset.wid, type: 'work', caption: cap });
+          });
+          sep.photos[el.id] = ph;
+        });
+        state.data.cocurricular.forEach(c => {
+          sep.coco[c.id] = {
+            narrative: body.querySelector(`#sep-cc-${c.id}`).value.trim(),
+            includePhoto: body.querySelector(`#sep-cc-ph-${c.id}`)?.checked || false,
+            photoCap: body.querySelector(`#sep-cc-cap-${c.id}`)?.value.trim() || ''
+          };
+        });
+      }
+
+      body.querySelectorAll('[data-gi]').forEach(b => b.onclick = () => {
+        body.querySelector(`#sep-${b.dataset.gi}`).value = genIntraNarrative(student, b.dataset.gi);
+        collectSep(); saveData(); toast('Narasi intrakurikuler disusun.');
+      });
+      body.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => {
+        const c = state.data.cocurricular.find(x => x.id === b.dataset.gc);
+        body.querySelector(`#sep-cc-${c.id}`).value = genCocoNarrative(student, c);
+        collectSep(); saveData(); toast('Narasi kokurikuler disusun.');
+      });
+      main.querySelector('#rp-gen-all').onclick = () => {
+        ELEMENTS.forEach(el => { body.querySelector(`#sep-${el.id}`).value = genIntraNarrative(student, el.id); });
+        state.data.cocurricular.forEach(c => { body.querySelector(`#sep-cc-${c.id}`).value = genCocoNarrative(student, c); });
+        collectSep(); saveData(); toast('Semua narasi Bentuk Terpisah disusun.');
+      };
+      body.querySelector('#rp-save-d').onclick = () => { collectSep(); rpt.status = 'draft'; saveData(); toast('Disimpan sebagai Draf.'); render(); };
+      body.querySelector('#rp-save-r').onclick = () => { collectSep(); rpt.status = 'ready'; saveData(); toast('Rapor Siap Cetak.'); render(); };
+      body.querySelector('#rp-go-pv').onclick = () => { collectSep(); saveData(true); state.view = 'preview'; render(); };
+    } else {
+      // ===== MODE TERINTEGRASI =====
+      const itg = rpt.terintegrasi;
+      body.innerHTML = `
+        <div class="callout amber" style="margin-bottom:14px;"><strong>Bentuk Terintegrasi aktif:</strong> Tidak ada bagian "Narasi Kokurikuler" terpisah. Bukti intrakurikuler dan kokurikuler dilebur menyatu dalam 3 Elemen CP sesuai pemetaan DPL.</div>
+        ${ELEMENTS.map(el => {
+          const cocos = getCocosForElement(el.id, student.id);
+          const picked = itg.photos[el.id] || [];
+          const works = (asmt.works || []).filter(w => w.photo);
+          const cocoPhotos = cocos.filter(c => c.assessments?.[student.id]?.photo);
+          return `
+            <div class="card">
+              <div class="card-title">
+                <span>A.${ELEMENTS.indexOf(el)+1} ${esc(el.name)}</span>
+                <button type="button" class="btn btn-xs btn-amber" data-git="${el.id}">Susun Narasi Terintegrasi</button>
+              </div>
+              <div class="chip-group" style="margin-bottom:8px;">
+                <span class="badge badge-teal">Intrakurikuler: ${state.data.tps.filter(t=>t.elementId===el.id && asmt.checklist[t.id]).length} TP, ${(asmt.anecdotes||[]).filter(a=>(a.elements||[]).includes(el.id)).length} Anekdot</span>
+                ${cocos.map(c => `<span class="badge badge-amber">Kokurikuler: ${esc(c.title.slice(0,32))}…</span>`).join('')}
+              </div>
+              <textarea id="int-${el.id}" style="min-height:125px;">${esc(itg[el.id]||'')}</textarea>
+              ${langWarnHtml(itg[el.id])}
+              <div class="photo-picker-grid">
+                ${works.map(w => {
+                  const sel = picked.find(p => p.type==='work' && p.id===w.id);
+                  return `<div class="photo-pick-item ${sel?'checked':''}">
+                    <img src="${w.photo}" alt="">
+                    <label class="check-row" style="font-size:11px;"><input type="checkbox" class="int-ph" data-el="${el.id}" data-type="work" data-id="${w.id}" ${sel?'checked':''}> Intra: ${esc(w.title)}</label>
+                    <input type="text" class="int-ph-cap" data-el="${el.id}" data-type="work" data-id="${w.id}" value="${esc(sel?.caption || 'Intrakurikuler: ' + w.title)}" style="padding:4px 6px;font-size:11px;">
+                  </div>`;
+                }).join('')}
+                ${cocoPhotos.map(c => {
+                  const a = c.assessments[student.id];
+                  const sel = picked.find(p => p.type==='coco' && p.id===c.id);
+                  return `<div class="photo-pick-item coco ${sel?'checked':''}">
+                    <img src="${a.photo}" alt="">
+                    <label class="check-row" style="font-size:11px;"><input type="checkbox" class="int-ph" data-el="${el.id}" data-type="coco" data-id="${c.id}" ${sel?'checked':''}> Kokurikuler</label>
+                    <input type="text" class="int-ph-cap" data-el="${el.id}" data-type="coco" data-id="${c.id}" value="${esc(sel?.caption || 'Kokurikuler: ' + (a.photoCap||c.title))}" style="padding:4px 6px;font-size:11px;">
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="card" style="padding:12px 15px;">
+          <label class="check-row"><input type="checkbox" id="int-fn-chk" ${s.intShowFootnote?'checked':''}> Tampilkan catatan kaki konteks kegiatan kokurikuler yang terintegrasi di bawah elemen CP</label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="rp-save-d">Simpan Draf</button>
+          <button type="button" class="btn btn-primary" id="rp-save-r">Simpan &amp; Siap Cetak</button>
+          <button type="button" class="btn btn-soft" id="rp-go-pv">Pratinjau A4 &rarr;</button>
+        </div>
+      `;
+
+      function collectInt() {
+        s.intShowFootnote = body.querySelector('#int-fn-chk').checked;
+        ELEMENTS.forEach(el => {
+          itg[el.id] = body.querySelector(`#int-${el.id}`).value.trim();
+          const ph = [];
+          body.querySelectorAll(`.int-ph[data-el="${el.id}"]:checked`).forEach(cb => {
+            const cap = body.querySelector(`.int-ph-cap[data-el="${el.id}"][data-type="${cb.dataset.type}"][data-id="${cb.dataset.id}"]`)?.value.trim() || '';
+            ph.push({ id: cb.dataset.id, type: cb.dataset.type, caption: cap });
+          });
+          itg.photos[el.id] = ph;
+        });
+      }
+
+      body.querySelectorAll('[data-git]').forEach(b => b.onclick = () => {
+        body.querySelector(`#int-${b.dataset.git}`).value = genIntegratedNarrative(student, b.dataset.git);
+        collectInt(); saveData(); toast('Narasi terintegrasi disusun.');
+      });
+      main.querySelector('#rp-gen-all').onclick = () => {
+        ELEMENTS.forEach(el => { body.querySelector(`#int-${el.id}`).value = genIntegratedNarrative(student, el.id); });
+        collectInt(); saveData(); toast('Semua narasi Bentuk Terintegrasi disusun.');
+      };
+      body.querySelector('#rp-save-d').onclick = () => { collectInt(); rpt.status = 'draft'; saveData(); toast('Disimpan sebagai Draf.'); render(); };
+      body.querySelector('#rp-save-r').onclick = () => { collectInt(); rpt.status = 'ready'; saveData(); toast('Rapor Siap Cetak.'); render(); };
+      body.querySelector('#rp-go-pv').onclick = () => { collectInt(); saveData(true); state.view = 'preview'; render(); };
+    }
+  }
+
+  /* ================= VIEW 8: PREVIEW & PRINT (A4 + SIDE-BY-SIDE + WORD) ================= */
+  function buildReportSheet(student, format) {
+    const sc = state.data.school;
+    const rpt = ensureReport(student.id);
+    const asmt = ensureAssessment(student.id);
+    const isInt = format === 'terintegrasi';
+    const dataBlock = isInt ? rpt.terintegrasi : rpt.terpisah;
+
+    function resolvePhotos(arr) {
+      if (!sc.opts.showPhotos || !arr || !arr.length) return '';
+      const cards = arr.map(p => {
+        let src = '';
+        if (p.type === 'work') src = asmt.works?.find(w => w.id === p.id)?.photo || '';
+        else src = state.data.cocurricular.find(c => c.id === p.id)?.assessments?.[student.id]?.photo || '';
+        if (!src) return '';
+        return `<div class="rpt-photo-card"><img src="${src}" alt=""><div class="rpt-photo-cap">${esc(p.caption||'')}</div></div>`;
+      }).filter(Boolean);
+      if (!cards.length) return '';
+      return `<div class="rpt-photo-grid ${cards.length===1?'single':''}">${cards.join('')}</div>`;
+    }
+
+    const cocoSection = !isInt ? `
+      <div class="${sc.sepPageBreak?'page-break-before':''}">
+        <div class="rpt-sec-title amber">B. Kokurikuler</div>
+        ${state.data.cocurricular.map(c => {
+          const saved = rpt.terpisah.coco[c.id] || {};
+          const a = c.assessments?.[student.id] || {};
+          const nar = saved.narrative || a.narrative || '';
+          if (!nar && !a.photo) return '';
+          const showPh = sc.opts.showPhotos && (saved.includePhoto ?? a.includePhoto) && a.photo;
+          return `
+            <div class="rpt-box" style="border-color:#FDE68A;">
+              <div class="rpt-box-head amber">${esc(c.title)}</div>
+              <div class="rpt-box-body">
+                ${sc.sepShowForm ? `<div style="font-size:8.2pt;color:#92400E;margin-bottom:4px;"><strong>Bentuk Kegiatan:</strong> ${esc(c.form)}</div>` : ''}
+                ${sc.sepShowDpl && (c.dpl||[]).length ? `<div class="rpt-dpl-row">${c.dpl.map(d=>`<span class="rpt-dpl-pill">${esc(d)}</span>`).join('')}</div>` : ''}
+                ${nl2p(nar)}
+                ${showPh ? `<div class="rpt-photo-grid single"><div class="rpt-photo-card"><img src="${a.photo}" alt=""><div class="rpt-photo-cap">${esc(saved.photoCap || a.photoCap || '')}</div></div></div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    const integratedFootnote = isInt && sc.intShowFootnote && state.data.cocurricular.length ? `
+      <div class="rpt-footnote">
+        <strong>Catatan:</strong> Laporan capaian di atas mengintegrasikan pembelajaran intrakurikuler serta kegiatan kokurikuler pada semester ini (${state.data.cocurricular.map(c => esc(c.title)).join('; ')}).
+      </div>
+    ` : '';
+
+    const secL1 = isInt ? 'B' : 'C';
+    const secL2 = isInt ? 'C' : 'D';
+
+    return `
+      <section class="report-sheet">
+        <div class="kop-surat">
+          <img src="${sc.logo || DEFAULT_LOGO_SVG}" class="kop-logo" alt="Logo">
+          <div class="kop-text">
+            <div class="sekolah">${esc(sc.name)}</div>
+            <div class="npsn">NPSN: ${esc(sc.npsn)}</div>
+            <div class="alamat">${esc([sc.alamat, sc.desa, sc.kecamatan, sc.kabkota, sc.provinsi, sc.kodePos].filter(Boolean).join(', '))}</div>
+            <div class="alamat">${esc(sc.kontak)}</div>
+          </div>
+          <div style="width:58px;"></div>
+        </div>
+
+        <div class="rpt-heading">
+          <h3>LAPORAN CAPAIAN PERKEMBANGAN ANAK</h3>
+          <p>${isInt ? 'Format Pelaporan Terintegrasi (Intrakurikuler dan Kokurikuler)' : 'Format Pelaporan Terpisah (Intrakurikuler dan Kokurikuler)'} · Semester ${esc(sc.semester)} ${esc(sc.tahunAjaran)}</p>
+        </div>
+
+        <table class="rpt-id">
+          <tr><td class="lbl">Nama Murid</td><td class="val"><strong>${esc(student.nama)}</strong></td><td class="lbl">Kelompok / Usia</td><td class="val">${esc(student.kelompok || sc.kelompok)} (${esc(student.usiaLabel || sc.usia)})</td></tr>
+          <tr><td class="lbl">NIS / NISN</td><td class="val">${esc(student.nis||'-')} / ${esc(student.nisn||'-')}</td><td class="lbl">Fase</td><td class="val">Fondasi</td></tr>
+          <tr><td class="lbl">Semester / TA</td><td class="val">${esc(sc.semester)} · ${esc(sc.tahunAjaran)}</td><td class="lbl">Wali Kelas</td><td class="val">${esc(sc.guru)}</td></tr>
+        </table>
+
+        <div class="rpt-sec-title">A. ${isInt ? 'Capaian Pembelajaran (Terintegrasi Intrakurikuler &amp; Kokurikuler)' : 'Pembelajaran Intrakurikuler'}</div>
+        ${ELEMENTS.map(el => `
+          <div class="rpt-box">
+            <div class="rpt-box-head">${esc(el.name)}</div>
+            <div class="rpt-box-body">
+              ${nl2p(dataBlock[el.id])}
+              ${resolvePhotos(dataBlock.photos?.[el.id])}
+            </div>
+          </div>
+        `).join('')}
+
+        ${integratedFootnote}
+        ${cocoSection}
+
+        ${(sc.opts.showGrowth || sc.opts.showAttendance) ? `
+          <div class="rpt-sec-title">${secL1}. Pertumbuhan Anak &amp; Ketidakhadiran</div>
+          <div class="grid grid-2" style="gap:10px;margin-bottom:10px;break-inside:avoid;">
+            ${sc.opts.showGrowth ? `
+              <table class="rpt-simple">
+                <thead><tr><th colspan="2">Pertumbuhan Fisik</th></tr></thead>
+                <tr><td>Tinggi Badan</td><td style="text-align:right;">${esc(student.tb||'-')} cm</td></tr>
+                <tr><td>Berat Badan</td><td style="text-align:right;">${esc(student.bb||'-')} kg</td></tr>
+                <tr><td>Lingkar Kepala</td><td style="text-align:right;">${esc(student.lk||'-')} cm</td></tr>
+              </table>` : ''}
+            ${sc.opts.showAttendance ? `
+              <table class="rpt-simple">
+                <thead><tr><th colspan="2">Ketidakhadiran</th></tr></thead>
+                <tr><td>Sakit</td><td style="text-align:right;">${student.kehadiran?.s??0} hari</td></tr>
+                <tr><td>Izin</td><td style="text-align:right;">${student.kehadiran?.i??0} hari</td></tr>
+                <tr><td>Tanpa Keterangan</td><td style="text-align:right;">${student.kehadiran?.a??0} hari</td></tr>
+              </table>` : ''}
+          </div>
+        ` : ''}
+
+        ${sc.opts.showReflection ? `
+          <div class="rpt-sec-title">${secL2}. Refleksi Orang Tua / Wali</div>
+          <div class="rpt-box"><div class="rpt-box-body">
+            <div style="font-size:8.6pt;color:#475569;margin-bottom:4px;">Tuliskan tanggapan, cerita perkembangan di rumah, atau harapan Ayah/Ibu bagi ananda:</div>
+            <div class="write-line"></div><div class="write-line"></div><div class="write-line"></div>
+          </div></div>
+        ` : ''}
+
+        <div class="sign-block">
+          <div class="sign-row-2">
+            <div><div>Mengetahui,</div><div>Orang Tua / Wali</div><div class="sign-space"></div><div class="sign-name">( …………………………… )</div></div>
+            <div><div>${esc(sc.kotaRapor)}, ${esc(fmtDate(sc.tanggalRapor))}</div><div>Pendidik / Wali Kelas</div><div class="sign-space"></div><div class="sign-name">${esc(sc.guru)}</div>${sc.guruNip?`<div style="font-size:8pt;">NIP. ${esc(sc.guruNip)}</div>`:''}</div>
+          </div>
+          <div class="sign-center">
+            <div>Mengetahui, Kepala Satuan Pendidikan</div><div class="sign-space"></div>
+            <div class="sign-name">${esc(sc.kepala)}</div>${sc.kepalaNip?`<div style="font-size:8pt;">NIP. ${esc(sc.kepalaNip)}</div>`:''}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPreview(main) {
+    const student = getStudent();
+    const activeFmt = state.data.school.reportFormat;
+    const mode = state.previewMode === 'active' ? activeFmt : state.previewMode;
+
+    main.innerHTML = `
+      <div class="page-head no-print">
+        <div><h2>Pratinjau &amp; Cetak Rapor A4</h2><p>Bandingkan Bentuk Terpisah dan Terintegrasi secara langsung menggunakan data asli murid.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="pv-doc">Unduh Word (.doc)</button>
+          <button type="button" class="btn btn-soft" id="pv-batch">Cetak 1 Kelas</button>
+          <button type="button" class="btn btn-primary" id="pv-print">Cetak / Simpan PDF</button>
+        </div>
+      </div>
+
+      <div class="no-print">
+        ${studentSelectorHtml(`
+          <div class="seg-switch">
+            <button type="button" class="seg-btn ${mode==='terpisah'?'active':''}" id="pm-sep">Bentuk Terpisah</button>
+            <button type="button" class="seg-btn amber ${mode==='terintegrasi'?'active':''}" id="pm-int">Bentuk Terintegrasi</button>
+            <button type="button" class="seg-btn ${mode==='side-by-side'?'active':''}" id="pm-sbs">Lihat Berdampingan</button>
+          </div>
+        `)}
+      </div>
+
+      <div class="preview-stage ${mode==='side-by-side'?'side-by-side':''}" id="pv-stage">
+        ${!student ? '<p style="text-align:center;">Tidak ada murid terpilih.</p>' :
+          mode === 'side-by-side'
+            ? `<div><div class="sbs-col-label">Bentuk Terpisah (A: Intra · B: Kokurikuler)</div>${buildReportSheet(student, 'terpisah')}</div>
+               <div><div class="sbs-col-label amber">Bentuk Terintegrasi (Menyatu dalam 3 CP)</div>${buildReportSheet(student, 'terintegrasi')}</div>`
+            : buildReportSheet(student, mode)}
+      </div>
+    `;
+
+    bindStudentSelector(main);
+    main.querySelector('#pm-sep').onclick = () => { state.previewMode = 'terpisah'; render(); };
+    main.querySelector('#pm-int').onclick = () => { state.previewMode = 'terintegrasi'; render(); };
+    main.querySelector('#pm-sbs').onclick = () => { state.previewMode = 'side-by-side'; render(); };
+    main.querySelector('#pv-print').onclick = () => window.print();
+    main.querySelector('#pv-batch').onclick = () => {
+      const fmt = mode === 'side-by-side' ? activeFmt : mode;
+      main.querySelector('#pv-stage').innerHTML = state.data.students.map(s => buildReportSheet(s, fmt)).join('');
+      setTimeout(() => { window.print(); render(); }, 180);
+    };
+    main.querySelector('#pv-doc').onclick = () => {
+      if (!student) return;
+      const fmt = mode === 'side-by-side' ? activeFmt : mode;
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Rapor ${esc(student.nama)}</title></head><body>${buildReportSheet(student, fmt)}</body></html>`;
+      downloadFile(`Rapor_${fmt}_${student.nama.replace(/\s+/g,'_')}.doc`, '\ufeff' + html, 'application/msword');
+      toast(`Rapor Word (.doc) format ${fmt.toUpperCase()} diunduh.`);
+    };
+  }
+
+  /* ================= BACKUP / RESTORE / GLOBAL CONTROLS ================= */
+  function doBackup() {
+    downloadFile(`cadangan_ruang_kelas_paud_${todayStr()}.json`, JSON.stringify(state.data, null, 2), 'application/json');
+    toast('Cadangan JSON berhasil diunduh.');
+  }
+  document.getElementById('btn-backup-json').onclick = doBackup;
+  document.getElementById('btn-restore-json').onclick = () => document.getElementById('json-file').click();
+  document.getElementById('sb-mode-switch').onclick = () => {
+    state.data.school.reportFormat = state.data.school.reportFormat === 'terintegrasi' ? 'terpisah' : 'terintegrasi';
+    saveData(); toast(`Bentuk Rapor aktif: ${state.data.school.reportFormat.toUpperCase()}`); render();
+  };
+
+  document.getElementById('json-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const p = JSON.parse(ev.target.result);
+        if (!p.school || !Array.isArray(p.students)) throw new Error();
+        state.data = p; state.activeStudentId = p.students[0]?.id || ''; saveData(); toast('Data berhasil dipulihkan.'); render();
+      } catch { toast('Berkas JSON tidak valid.', true); }
+    };
+    r.readAsText(f); e.target.value = '';
+  });
+
+  document.getElementById('csv-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const lines = String(ev.target.result||'').split(/\r?\n/).filter(Boolean);
+      let n = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const c = lines[i].split(',').map(x => x.replace(/^"|"$/g,'').trim());
+        if (!c[0]) continue;
+        state.data.students.push({
+          id: uid('s'), nama: c[0], panggilan: c[1]||c[0].split(' ')[0], nis: c[2]||'', nisn: c[3]||'',
+          jk: c[4]||'Perempuan', tempatLahir:'', tglLahir:'', usiaLabel:'5 thn', kelompok: state.data.school.kelompok,
+          ortu: c[5]||'', alamat:'', tb: c[6]||'', bb: c[7]||'', lk: c[8]||'', catatanKesehatan:'',
+          kehadiran: { s: parseInt(c[9],10)||0, i: parseInt(c[10],10)||0, a: parseInt(c[11],10)||0 }
+        }); n++;
+      }
+      saveData(); toast(`${n} murid diimpor.`); render();
+    };
+    r.readAsText(f); e.target.value = '';
+  });
+
+  document.getElementById('menu-toggle').onclick = () => {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('menu-shade').classList.toggle('open');
+  };
+  document.getElementById('menu-shade').onclick = closeMobileMenu;
+  document.getElementById('btn-ifp').onclick = function() {
+    const on = document.body.getAttribute('data-display') !== 'ifp';
+    document.body.setAttribute('data-display', on ? 'ifp' : 'standard');
+    this.classList.toggle('active-toggle', on);
+    toast(on ? 'Mode IFP (layar sentuh) aktif.' : 'Mode tampilan standar aktif.');
+  };
+  document.getElementById('btn-fullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+    else document.exitFullscreen?.();
+  };
+
+  function render() {
+    renderNav();
+    updateChrome();
+    const main = document.getElementById('main');
+    if (state.view === 'dashboard') renderDashboard(main);
+    else if (state.view === 'school') renderSchool(main);
+    else if (state.view === 'students') renderStudents(main);
+    else if (state.view === 'curriculum') renderCurriculum(main);
+    else if (state.view === 'assessment') renderAssessment(main);
+    else if (state.view === 'cocurricular') renderCocurricular(main);
+    else if (state.view === 'reports') renderReports(main);
+    else if (state.view === 'preview') renderPreview(main);
+  }
+
+  loadData();
+  render();
+})();
+</script>
+</body>
+</html>
