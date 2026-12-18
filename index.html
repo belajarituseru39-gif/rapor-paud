@@ -341,6 +341,35 @@
   #toast.show { opacity: 1; transform: translateY(0); }
   #toast.err { background: #B91C1C; }
 
+  /* Import Dropzone & Helper Strip */
+  .import-dropzone {
+    border: 2px dashed var(--primary-border);
+    background: var(--primary-soft);
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .import-dropzone:hover, .import-dropzone.dragover {
+    background: #CCFBF1;
+    border-color: var(--primary);
+  }
+  .import-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
   /* ================= A4 PAPER PREVIEW CONTAINER (LAYOUT PARITY) ================= */
   .preview-stage {
     background: #CBD5E1;
@@ -498,7 +527,7 @@
 <dialog id="dialog" aria-modal="true"></dialog>
 <div role="status" aria-live="polite" id="toast"></div>
 <input type="file" id="json-file" accept=".json,application/json" hidden>
-<input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+<input type="file" id="student-import-file" accept=".xlsx,.xls,.xml,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
 
 <script>
 (function() {
@@ -1701,6 +1730,899 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     downloadBlob(filename, new Blob([mhtml], { type: 'application/msword;charset=utf-8' }));
   }
 
+  /* ================= EXCEL (.XLSX) & CSV ENGINE (100% OFFLINE TANPA CDN) ================= */
+  // Daftar kolom resmi untuk template, ekspor, dan pemetaan impor data murid
+  const STUDENT_EXCEL_COLS = [
+    { key: 'nama', header: 'Nama Lengkap *', width: 28, type: 'text', required: true, note: 'Wajib diisi. Contoh: Aisyah Putri Maharani', aliases: ['nama lengkap', 'nama', 'nama murid', 'nama siswa', 'nama peserta didik', 'nama anak'] },
+    { key: 'panggilan', header: 'Nama Panggilan', width: 16, type: 'text', note: 'Opsional (dipakai dalam kalimat narasi rapor). Contoh: Aisyah', aliases: ['panggilan', 'nama panggilan', 'sapaan'] },
+    { key: 'nis', header: 'NIS', width: 14, type: 'text', note: 'Nomor Induk Sekolah (format Teks agar angka 0 di depan aman).', aliases: ['nis', 'no induk', 'nomor induk', 'nipd'] },
+    { key: 'nisn', header: 'NISN', width: 15, type: 'text', note: 'Nomor Induk Siswa Nasional (10 digit, format Teks).', aliases: ['nisn'] },
+    { key: 'jk', header: 'Jenis Kelamin (L/P)', width: 19, type: 'center', note: 'Pilih dari dropdown atau isi L / P / Laki-laki / Perempuan.', aliases: ['jenis kelamin', 'jk', 'l/p', 'kelamin', 'gender'] },
+    { key: 'agama', header: 'Agama', width: 14, type: 'center', note: 'Pilih dari dropdown atau ketik agama murid.', aliases: ['agama', 'kepercayaan'] },
+    { key: 'tempatLahir', header: 'Tempat Lahir', width: 18, type: 'text', note: 'Contoh: Balikpapan', aliases: ['tempat lahir', 'tmp lahir', 'kota lahir'] },
+    { key: 'tglLahir', header: 'Tanggal Lahir (YYYY-MM-DD)', width: 24, type: 'center', note: 'Format YYYY-MM-DD (mis. 2021-05-12) atau DD/MM/YYYY.', aliases: ['tanggal lahir', 'tgl lahir', 'tgl_lahir', 'tgllahir', 'birth date'] },
+    { key: 'kelompok', header: 'Kelompok', width: 15, type: 'center', note: 'Kosongkan untuk mengikuti kelompok aktif satuan.', aliases: ['kelompok', 'kelas', 'rombel', 'rombongan belajar'] },
+    { key: 'ortu', header: 'Nama Orang Tua / Wali', width: 30, type: 'text', note: 'Contoh: Bpk. Budi Santoso & Ibu Sari', aliases: ['orang tua', 'wali', 'nama orang tua', 'ortu', 'ayah/ibu', 'nama wali', 'orang tua / wali'] },
+    { key: 'alamat', header: 'Alamat', width: 32, type: 'text', note: 'Alamat tempat tinggal murid.', aliases: ['alamat', 'alamat lengkap', 'domisili'] },
+    { key: 'tb', header: 'Tinggi Badan (cm)', width: 17, type: 'center', note: 'Angka dalam cm. Contoh: 112', aliases: ['tinggi badan', 'tb', 'tinggi', 'tb (cm)', 'tinggi badan (cm)'] },
+    { key: 'bb', header: 'Berat Badan (kg)', width: 17, type: 'center', note: 'Angka dalam kg. Contoh: 19,5', aliases: ['berat badan', 'bb', 'berat', 'bb (kg)', 'berat badan (kg)'] },
+    { key: 'lk', header: 'Lingkar Kepala (cm)', width: 18, type: 'center', note: 'Angka dalam cm. Contoh: 51', aliases: ['lingkar kepala', 'lk', 'lk (cm)', 'lingkar kepala (cm)'] },
+    { key: 'penglihatan', header: 'Penglihatan', width: 15, type: 'center', note: 'Contoh: Baik / Memakai kacamata', aliases: ['penglihatan', 'mata', 'kondisi penglihatan'] },
+    { key: 'pendengaran', header: 'Pendengaran', width: 15, type: 'center', note: 'Contoh: Baik', aliases: ['pendengaran', 'telinga', 'kondisi pendengaran'] },
+    { key: 'gigi', header: 'Kesehatan Gigi', width: 18, type: 'text', note: 'Contoh: Bersih dan sehat', aliases: ['gigi', 'kesehatan gigi', 'kondisi gigi'] },
+    { key: 'catatanKesehatan', header: 'Catatan Kesehatan', width: 28, type: 'text', note: 'Riwayat alergi atau kondisi kesehatan khusus.', aliases: ['catatan kesehatan', 'kesehatan', 'riwayat kesehatan', 'alergi'] },
+    { key: 'sakit', header: 'Sakit (hari)', width: 13, type: 'int', note: 'Angka bulat jumlah hari sakit. Default 0.', aliases: ['sakit', 'sakit (hari)', 's'] },
+    { key: 'izin', header: 'Izin (hari)', width: 13, type: 'int', note: 'Angka bulat jumlah hari izin. Default 0.', aliases: ['izin', 'izin (hari)', 'i'] },
+    { key: 'alpa', header: 'Tanpa Keterangan (hari)', width: 22, type: 'int', note: 'Angka bulat jumlah hari tanpa keterangan. Default 0.', aliases: ['tanpa keterangan', 'alpa', 'alpha', 'tk', 'a', 'tanpa keterangan (hari)'] }
+  ];
+
+  // Tabel lookup CRC-32 IEEE 802.3 untuk membangun arsip ZIP/XLSX valid
+  const CRC32_TABLE = (function() {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(u8) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function xmlEsc(str) {
+    return String(str == null ? '' : str)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function colIdxToLetter(idx) {
+    let n = idx + 1, out = '';
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      out = String.fromCharCode(65 + rem) + out;
+      n = Math.floor((n - 1) / 26);
+    }
+    return out;
+  }
+
+  function colLetterToIdx(letters) {
+    let idx = 0;
+    const s = String(letters || '').toUpperCase();
+    for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
+    return Math.max(0, idx - 1);
+  }
+
+  // Membuat arsip ZIP uncompressed (method 0 / STORE) yang kompatibel penuh dengan MS Excel, LibreOffice, & Google Sheets
+  function buildStoredZip(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const cdParts = [];
+    let offset = 0;
+
+    files.forEach(f => {
+      const nameBytes = enc.encode(f.name);
+      const dataBytes = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+      const sum = crc32(dataBytes);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true); // Local file header signature
+      lv.setUint16(4, 20, true);         // Version needed (2.0)
+      lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+      lv.setUint16(8, 0, true);          // Compression method: STORE
+      lv.setUint16(10, 0, true);         // Mod time
+      lv.setUint16(12, 0x5421, true);    // Mod date
+      lv.setUint32(14, sum, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      localParts.push(lh, dataBytes);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014B50, true); // Central directory signature
+      cv.setUint16(4, 20, true);         // Version made by
+      cv.setUint16(6, 20, true);         // Version needed
+      cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+      cv.setUint16(10, 0, true);         // STORE
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x5421, true);
+      cv.setUint32(16, sum, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      cdParts.push(ch);
+      offset += lh.length + dataBytes.length;
+    });
+
+    const cdSize = cdParts.reduce((a, p) => a + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);   // EOCD signature
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    const totalLen = offset + cdSize + eocd.length;
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    localParts.concat(cdParts, [eocd]).forEach(part => { out.set(part, pos); pos += part.length; });
+    return out;
+  }
+
+  function makeInlineCell(ref, val, styleIdx) {
+    return `<c r="${ref}" s="${styleIdx}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(val)}</t></is></c>`;
+  }
+  function makeNumCell(ref, num, styleIdx) {
+    const n = Number.isFinite(Number(num)) ? Number(num) : 0;
+    return `<c r="${ref}" s="${styleIdx}" t="n"><v>${n}</v></c>`;
+  }
+
+  // Membangun file Excel asli (.xlsx) 2 sheet: "Data Murid" + "Petunjuk Pengisian"
+  function buildStudentsXlsxBlob(rowsData, isTemplate) {
+    const lastCol = colIdxToLetter(STUDENT_EXCEL_COLS.length - 1);
+    const colsXml = '<cols>' + STUDENT_EXCEL_COLS.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>`).join('') + '</cols>';
+
+    let sheet1Rows = '';
+    // Baris 1: Header tabel berwarna teal
+    sheet1Rows += `<row r="1" ht="30" customHeight="1">` +
+      STUDENT_EXCEL_COLS.map((c, i) => makeInlineCell(`${colIdxToLetter(i)}1`, c.header, 1)).join('') +
+      `</row>`;
+
+    // Baris 2+: Isi contoh (template) atau data murid aktual
+    rowsData.forEach((rowObj, rIdx) => {
+      const rNum = rIdx + 2;
+      const isEx = Boolean(isTemplate);
+      sheet1Rows += `<row r="${rNum}" ht="22" customHeight="1">` +
+        STUDENT_EXCEL_COLS.map((c, ci) => {
+          const ref = `${colIdxToLetter(ci)}${rNum}`;
+          const val = rowObj[c.key] == null ? '' : rowObj[c.key];
+          if (c.type === 'int') return makeNumCell(ref, val === '' ? 0 : parseInt(val, 10) || 0, 3);
+          const sIdx = isEx ? (c.type === 'center' ? 9 : 4) : (c.type === 'center' ? 8 : 2);
+          return makeInlineCell(ref, String(val), sIdx);
+        }).join('') + `</row>`;
+    });
+
+    const xmlDecl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const sheet1Xml = `${xmlDecl}
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  ${colsXml}
+  <sheetData>${sheet1Rows}</sheetData>
+  <autoFilter ref="A1:${lastCol}1"/>
+  <dataValidations count="2">
+    <dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="E2:E200">
+      <formula1>"Laki-laki,Perempuan"</formula1>
+    </dataValidation>
+    <dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="F2:F200">
+      <formula1>"Islam,Kristen,Katolik,Hindu,Buddha,Khonghucu"</formula1>
+    </dataValidation>
+  </dataValidations>
+  <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+</worksheet>`;
+
+    // Sheet 2: Petunjuk Pengisian resmi agar guru mudah memahami tiap kolom
+    let sheet2Rows = `<row r="1" ht="28" customHeight="1">${makeInlineCell('A1', 'PETUNJUK PENGISIAN TEMPLATE DATA MURID — RUANG KELAS PAUD', 5)}</row>`;
+    sheet2Rows += `<row r="2" ht="22" customHeight="1">${makeInlineCell('A2', 'Isi data pada tab "Data Murid" mulai baris ke-2. Jangan mengubah atau menghapus baris judul (baris 1).', 10)}${makeInlineCell('B2', '', 10)}${makeInlineCell('C2', '', 10)}${makeInlineCell('D2', '', 10)}</row>`;
+    sheet2Rows += `<row r="3" ht="10" customHeight="1"></row>`;
+    sheet2Rows += `<row r="4" ht="24" customHeight="1">${makeInlineCell('A4', 'Kolom', 6)}${makeInlineCell('B4', 'Nama Kolom', 6)}${makeInlineCell('C4', 'Status', 6)}${makeInlineCell('D4', 'Keterangan & Format Pengisian', 6)}</row>`;
+    STUDENT_EXCEL_COLS.forEach((c, i) => {
+      const rNum = i + 5;
+      sheet2Rows += `<row r="${rNum}" ht="21" customHeight="1">${makeInlineCell(`A${rNum}`, colIdxToLetter(i), 8)}${makeInlineCell(`B${rNum}`, c.header, 7)}${makeInlineCell(`C${rNum}`, c.required ? 'Wajib' : 'Opsional', 8)}${makeInlineCell(`D${rNum}`, c.note, 7)}</row>`;
+    });
+    const tipRow = STUDENT_EXCEL_COLS.length + 6;
+    sheet2Rows += `<row r="${tipRow}" ht="32" customHeight="1">${makeInlineCell(`A${tipRow}`, 'Tips Impor: Baris bertanda "(Contoh)" boleh dihapus atau dibiarkan — saat mengimpor ke aplikasi, tersedia opsi otomatis untuk melewati baris contoh. Anda juga dapat langsung mengekspor daftar murid dari aplikasi, mengeditnya di Microsoft Excel, lalu mengimpornya kembali untuk pembaruan massal.', 10)}${makeInlineCell(`B${tipRow}`, '', 10)}${makeInlineCell(`C${tipRow}`, '', 10)}${makeInlineCell(`D${tipRow}`, '', 10)}</row>`;
+
+    const sheet2Xml = `${xmlDecl}
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols>
+    <col min="1" max="1" width="10" customWidth="1"/>
+    <col min="2" max="2" width="28" customWidth="1"/>
+    <col min="3" max="3" width="13" customWidth="1"/>
+    <col min="4" max="4" width="68" customWidth="1"/>
+  </cols>
+  <sheetData>${sheet2Rows}</sheetData>
+  <mergeCells count="3">
+    <mergeCell ref="A1:D1"/>
+    <mergeCell ref="A2:D2"/>
+    <mergeCell ref="A${tipRow}:D${tipRow}"/>
+  </mergeCells>
+  <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+</worksheet>`;
+
+    const stylesXml = `${xmlDecl}
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="4">
+    <font><sz val="10.5"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="13.5"/><color rgb="FF0F766E"/><name val="Calibri"/></font>
+    <font><i/><sz val="10"/><color rgb="FF475569"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF0FDFA"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="3">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FF0F766E"/></left>
+      <right style="thin"><color rgb="FF0F766E"/></right>
+      <top style="thin"><color rgb="FF0F766E"/></top>
+      <bottom style="thin"><color rgb="FF0F766E"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="11">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="49" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="49" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+  <dxfs count="0"/>
+  <tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleLight16"/>
+</styleSheet>`;
+
+    const contentTypesXml = `${xmlDecl}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    const rootRelsXml = `${xmlDecl}
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const workbookXml = `${xmlDecl}
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Data Murid" sheetId="1" r:id="rId1"/>
+    <sheet name="Petunjuk Pengisian" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`;
+
+    const wbRelsXml = `${xmlDecl}
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const zipBytes = buildStoredZip([
+      { name: '[Content_Types].xml', data: contentTypesXml },
+      { name: '_rels/.rels', data: rootRelsXml },
+      { name: 'xl/workbook.xml', data: workbookXml },
+      { name: 'xl/_rels/workbook.xml.rels', data: wbRelsXml },
+      { name: 'xl/styles.xml', data: stylesXml },
+      { name: 'xl/worksheets/sheet1.xml', data: sheet1Xml },
+      { name: 'xl/worksheets/sheet2.xml', data: sheet2Xml }
+    ]);
+
+    return new Blob([zipBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  function studentToExportRow(s) {
+    return {
+      nama: s.nama || '', panggilan: s.panggilan || '', nis: s.nis || '', nisn: s.nisn || '',
+      jk: s.jk || '', agama: s.agama || '', tempatLahir: s.tempatLahir || '', tglLahir: s.tglLahir || '',
+      kelompok: s.kelompok || state.data.school.kelompok, ortu: s.ortu || '', alamat: s.alamat || '',
+      tb: s.tb || '', bb: s.bb || '', lk: s.lk || '', penglihatan: s.penglihatan || '',
+      pendengaran: s.pendengaran || '', gigi: s.gigi || '', catatanKesehatan: s.catatanKesehatan || '',
+      sakit: s.kehadiran?.s ?? 0, izin: s.kehadiran?.i ?? 0, alpa: s.kehadiran?.a ?? 0
+    };
+  }
+
+  function downloadStudentTemplateXlsx() {
+    const kel = state.data.school.kelompok || 'Kelompok B';
+    const samples = [
+      {
+        nama: 'Aisyah Putri Maharani (Contoh)', panggilan: 'Aisyah', nis: '2026010', nisn: '3214567901',
+        jk: 'Perempuan', agama: 'Islam', tempatLahir: 'Balikpapan', tglLahir: '2021-05-12',
+        kelompok: kel, ortu: 'Bpk. Ahmad Fauzi & Ibu Ratna', alamat: 'Jl. Sudirman No. 12',
+        tb: '110', bb: '18,5', lk: '50', penglihatan: 'Baik', pendengaran: 'Baik',
+        gigi: 'Bersih dan sehat', catatanKesehatan: 'Sehat dan aktif.', sakit: 0, izin: 1, alpa: 0
+      },
+      {
+        nama: 'Raka Aditya Pratama (Contoh)', panggilan: 'Raka', nis: '2026011', nisn: '3214567902',
+        jk: 'Laki-laki', agama: 'Islam', tempatLahir: 'Samarinda', tglLahir: '2021-08-20',
+        kelompok: kel, ortu: 'Bpk. Budi Santoso & Ibu Dewi', alamat: 'Perum Damai Blok B-2',
+        tb: '113', bb: '19,8', lk: '51', penglihatan: 'Baik', pendengaran: 'Baik',
+        gigi: 'Cukup bersih', catatanKesehatan: 'Sehat.', sakit: 1, izin: 0, alpa: 0
+      }
+    ];
+    downloadBlob('Template_Data_Murid_PAUD.xlsx', buildStudentsXlsxBlob(samples, true));
+    toast('Template Excel (.xlsx) berhasil diunduh.');
+  }
+
+  function exportStudentsXlsx() {
+    const rows = state.data.students.map(studentToExportRow);
+    downloadBlob(`Data_Murid_PAUD_${todayStr()}.xlsx`, buildStudentsXlsxBlob(rows, false));
+    toast(`Data ${rows.length} murid berhasil diekspor ke Excel (.xlsx).`);
+  }
+
+  function downloadStudentTemplateCsv() {
+    const kel = state.data.school.kelompok || 'Kelompok B';
+    const header = STUDENT_EXCEL_COLS.map(c => `"${c.header}"`).join(',');
+    const ex = {
+      nama: 'Aisyah Putri Maharani (Contoh)', panggilan: 'Aisyah', nis: '2026010', nisn: '3214567901',
+      jk: 'Perempuan', agama: 'Islam', tempatLahir: 'Balikpapan', tglLahir: '2021-05-12',
+      kelompok: kel, ortu: 'Bpk. Ahmad Fauzi & Ibu Ratna', alamat: 'Jl. Sudirman No. 12',
+      tb: '110', bb: '18,5', lk: '50', penglihatan: 'Baik', pendengaran: 'Baik',
+      gigi: 'Bersih dan sehat', catatanKesehatan: 'Sehat dan aktif.', sakit: 0, izin: 1, alpa: 0
+    };
+    const row = STUDENT_EXCEL_COLS.map(c => `"${String(ex[c.key] ?? '').replace(/"/g, '""')}"`).join(',');
+    downloadBlob('Template_Data_Murid_PAUD.csv', new Blob(['\ufeff', header + '\n' + row + '\n'], { type: 'text/csv;charset=utf-8' }));
+    toast('Template CSV berhasil diunduh.');
+  }
+
+  function exportStudentsCsv() {
+    const header = STUDENT_EXCEL_COLS.map(c => `"${c.header}"`).join(',');
+    const lines = state.data.students.map(s => {
+      const r = studentToExportRow(s);
+      return STUDENT_EXCEL_COLS.map(c => `"${String(r[c.key] ?? '').replace(/"/g, '""')}"`).join(',');
+    }).join('\n');
+    downloadBlob(`data_murid_paud_${todayStr()}.csv`, new Blob(['\ufeff', header + '\n' + lines], { type: 'text/csv;charset=utf-8' }));
+    toast('CSV murid diunduh.');
+  }
+
+  /* ---- PARSER: XLSX (OOXML ZIP), XLS (XML/HTML), & CSV/TSV ---- */
+  function getByLocal(node, localName) {
+    const out = [];
+    if (!node || !node.getElementsByTagName) return out;
+    const all = node.getElementsByTagName('*');
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName === localName) out.push(all[i]);
+    }
+    return out;
+  }
+
+  function directChildText(node, localName) {
+    for (let i = 0; i < node.childNodes.length; i++) {
+      const ch = node.childNodes[i];
+      if (ch.nodeType === 1 && ch.localName === localName) return ch.textContent || '';
+    }
+    return '';
+  }
+
+  async function inflateRawBytes(u8) {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('Browser ini tidak mendukung dekompresi file .xlsx otomatis. Gunakan Chrome/Edge/Firefox/Safari terbaru atau simpan sebagai CSV / Excel XML.');
+    }
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    const readPromise = new Response(ds.readable).arrayBuffer();
+    await writer.write(u8);
+    await writer.close();
+    return new Uint8Array(await readPromise);
+  }
+
+  function excelSerialToIso(serial) {
+    const n = Number(serial);
+    if (!Number.isFinite(n) || n < 1 || n > 100000) return String(serial || '');
+    const days = n >= 61 ? n - 25569 : n - 25568;
+    const d = new Date(Math.round(days * 86400000));
+    if (isNaN(d.getTime())) return String(serial || '');
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function normalizeDateValue(val) {
+    const s = String(val == null ? '' : val).trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+    if (/^\d{4,5}(\.\d+)?$/.test(s)) {
+      const n = Number(s);
+      if (n > 20000 && n < 60000) return excelSerialToIso(n);
+    }
+    return s;
+  }
+
+  function normalizeJkValue(val) {
+    const s = String(val || '').trim().toLowerCase();
+    if (!s) return 'Perempuan';
+    if (s === 'l' || s.startsWith('laki') || s === 'pria' || s === 'lk' || s === 'male') return 'Laki-laki';
+    if (s === 'p' || s.startsWith('perem') || s === 'wanita' || s === 'pr' || s === 'female') return 'Perempuan';
+    return String(val).trim();
+  }
+
+  function extractDateStyleSet(stylesXmlText) {
+    const dateStyles = new Set();
+    if (!stylesXmlText) return dateStyles;
+    try {
+      const doc = new DOMParser().parseFromString(stylesXmlText, 'application/xml');
+      const customFmt = {};
+      getByLocal(doc, 'numFmt').forEach(nf => {
+        customFmt[nf.getAttribute('numFmtId')] = nf.getAttribute('formatCode') || '';
+      });
+      const builtinDates = new Set([14,15,16,17,18,19,20,21,22,27,28,29,30,31,32,33,34,35,36,45,46,47,50,51,52,53,54,55,56,57,58]);
+      const cellXfsEl = getByLocal(doc, 'cellXfs')[0];
+      if (cellXfsEl) {
+        const xfs = [];
+        for (let i = 0; i < cellXfsEl.childNodes.length; i++) {
+          if (cellXfsEl.childNodes[i].nodeType === 1 && cellXfsEl.childNodes[i].localName === 'xf') xfs.push(cellXfsEl.childNodes[i]);
+        }
+        xfs.forEach((xf, idx) => {
+          const fid = parseInt(xf.getAttribute('numFmtId') || '0', 10);
+          if (builtinDates.has(fid)) { dateStyles.add(idx); return; }
+          const code = (customFmt[fid] || '').replace(/\[[^\]]*\]/g, '').replace(/"[^"]*"/g, '');
+          if (code && /[dy]/i.test(code) && !/[#0]/.test(code.replace(/y+|m+|d+/gi, ''))) dateStyles.add(idx);
+        });
+      }
+    } catch (e) {}
+    return dateStyles;
+  }
+
+  async function parseXlsxBuffer(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // Cari End of Central Directory (0x06054b50) dari belakang
+    let eocdPos = -1;
+    const minPos = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= minPos; i--) {
+      if (view.getUint32(i, true) === 0x06054B50) { eocdPos = i; break; }
+    }
+    if (eocdPos < 0) throw new Error('Struktur file Excel (.xlsx) tidak valid atau rusak.');
+
+    const totalEntries = view.getUint16(eocdPos + 10, true);
+    const cdOffset = view.getUint32(eocdPos + 16, true);
+    const dec = new TextDecoder('utf-8');
+    const entries = {};
+    let ptr = cdOffset;
+    for (let i = 0; i < totalEntries; i++) {
+      if (ptr + 46 > bytes.length || view.getUint32(ptr, true) !== 0x02014B50) break;
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const fnameLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const commentLen = view.getUint16(ptr + 32, true);
+      const localOffset = view.getUint32(ptr + 42, true);
+      const fname = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + fnameLen)).replace(/^\/+/, '');
+      entries[fname.toLowerCase()] = { name: fname, method, compSize, localOffset };
+      ptr += 46 + fnameLen + extraLen + commentLen;
+    }
+
+    async function readTextEntry(key) {
+      const ent = entries[key.toLowerCase()];
+      if (!ent) return null;
+      const lfNameLen = view.getUint16(ent.localOffset + 26, true);
+      const lfExtraLen = view.getUint16(ent.localOffset + 28, true);
+      const dataStart = ent.localOffset + 30 + lfNameLen + lfExtraLen;
+      const raw = bytes.subarray(dataStart, dataStart + ent.compSize);
+      if (ent.method === 0) return dec.decode(raw);
+      if (ent.method === 8) return dec.decode(await inflateRawBytes(raw));
+      throw new Error(`Metode kompresi ZIP (${ent.method}) pada .xlsx belum didukung.`);
+    }
+
+    // Baca Shared Strings bila tersedia
+    const sharedStrings = [];
+    const ssXml = await readTextEntry('xl/sharedStrings.xml');
+    if (ssXml) {
+      const ssDoc = new DOMParser().parseFromString(ssXml, 'application/xml');
+      getByLocal(ssDoc, 'si').forEach(si => {
+        const ts = getByLocal(si, 't');
+        let txt = '';
+        ts.forEach(t => {
+          if (t.parentNode && t.parentNode.localName === 'rPh') return;
+          txt += t.textContent || '';
+        });
+        sharedStrings.push(txt);
+      });
+    }
+
+    // Deteksi format tanggal pada styles.xml
+    const dateStyles = extractDateStyleSet(await readTextEntry('xl/styles.xml'));
+
+    // Tentukan sheet utama (prioritaskan sheet bernama Murid/Siswa/Data)
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const wbXml = await readTextEntry('xl/workbook.xml');
+    const relsXml = await readTextEntry('xl/_rels/workbook.xml.rels');
+    if (wbXml && relsXml) {
+      const wbDoc = new DOMParser().parseFromString(wbXml, 'application/xml');
+      const relDoc = new DOMParser().parseFromString(relsXml, 'application/xml');
+      const relMap = {};
+      getByLocal(relDoc, 'Relationship').forEach(r => {
+        relMap[r.getAttribute('Id')] = r.getAttribute('Target') || '';
+      });
+      const sheets = getByLocal(wbDoc, 'sheet');
+      const chosen = sheets.find(s => /murid|siswa|data/i.test(s.getAttribute('name') || '')) || sheets[0];
+      if (chosen) {
+        const rid = chosen.getAttribute('r:id') || chosen.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        let target = (relMap[rid] || '').replace(/^\/+/, '');
+        if (target) {
+          sheetPath = target.toLowerCase().startsWith('xl/') ? target : `xl/${target}`;
+        }
+      }
+    }
+
+    const sheetXml = await readTextEntry(sheetPath) || await readTextEntry('xl/worksheets/sheet1.xml');
+    if (!sheetXml) throw new Error('Sheet data tidak ditemukan di dalam file Excel (.xlsx).');
+
+    const shDoc = new DOMParser().parseFromString(sheetXml, 'application/xml');
+    const rows = [];
+    getByLocal(shDoc, 'row').forEach(rowEl => {
+      const cells = [];
+      let nextCol = 0;
+      getByLocal(rowEl, 'c').forEach(c => {
+        const ref = c.getAttribute('r') || '';
+        const m = ref.match(/^([A-Za-z]+)/);
+        const colIdx = m ? colLetterToIdx(m[1]) : nextCol;
+        nextCol = colIdx + 1;
+        const type = c.getAttribute('t') || '';
+        const styleIdx = parseInt(c.getAttribute('s') || '-1', 10);
+        let val = '';
+        if (type === 's') {
+          const idx = parseInt(directChildText(c, 'v'), 10);
+          val = Number.isFinite(idx) && sharedStrings[idx] != null ? sharedStrings[idx] : '';
+        } else if (type === 'inlineStr') {
+          const isEl = getByLocal(c, 'is')[0];
+          val = isEl ? getByLocal(isEl, 't').map(t => t.textContent || '').join('') : '';
+        } else if (type === 'b') {
+          val = directChildText(c, 'v') === '1' ? 'TRUE' : 'FALSE';
+        } else if (type === 'str') {
+          val = directChildText(c, 'v');
+        } else {
+          const rawV = directChildText(c, 'v');
+          val = (dateStyles.has(styleIdx) && rawV) ? excelSerialToIso(rawV) : rawV;
+        }
+        cells[colIdx] = String(val == null ? '' : val).trim();
+      });
+      if (cells.some(x => x !== '')) rows.push(cells);
+    });
+    return { format: 'Excel (.xlsx)', rows };
+  }
+
+  function parseSpreadsheetMlXml(text) {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    const ws = getByLocal(doc, 'Worksheet')[0] || doc;
+    const rows = [];
+    getByLocal(ws, 'Row').forEach(rEl => {
+      const cells = [];
+      let col = 0;
+      getByLocal(rEl, 'Cell').forEach(cEl => {
+        const idxAttr = cEl.getAttribute('ss:Index') || cEl.getAttribute('Index');
+        if (idxAttr) col = Math.max(0, parseInt(idxAttr, 10) - 1);
+        const dataEl = getByLocal(cEl, 'Data')[0];
+        cells[col] = (dataEl ? dataEl.textContent : cEl.textContent || '').trim();
+        col++;
+      });
+      if (cells.some(x => x !== '')) rows.push(cells);
+    });
+    return { format: 'Excel XML (.xls)', rows };
+  }
+
+  function parseHtmlTableXls(text) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    const tbl = doc.querySelector('table');
+    if (!tbl) return { format: 'Excel HTML (.xls)', rows: [] };
+    const rows = [];
+    tbl.querySelectorAll('tr').forEach(tr => {
+      const cells = [];
+      tr.querySelectorAll('th, td').forEach(td => {
+        const span = Math.max(1, parseInt(td.getAttribute('colspan') || '1', 10) || 1);
+        const txt = (td.textContent || '').replace(/\s+/g, ' ').trim();
+        cells.push(txt);
+        for (let k = 1; k < span; k++) cells.push('');
+      });
+      if (cells.some(x => x !== '')) rows.push(cells);
+    });
+    return { format: 'Excel HTML (.xls)', rows };
+  }
+
+  function parseCsvText(text) {
+    const clean = String(text || '').replace(/^\uFEFF/, '');
+    const firstLine = clean.split(/\r?\n/).find(l => l.trim()) || '';
+    const count = ch => (firstLine.match(new RegExp('\\' + ch, 'g')) || []).length;
+    let delim = ',';
+    if (count('\t') > count(',') && count('\t') >= count(';')) delim = '\t';
+    else if (count(';') > count(',')) delim = ';';
+
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i], next = clean[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === delim) { row.push(cell.trim()); cell = ''; }
+        else if (ch === '\r' || ch === '\n') {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim()); cell = '';
+          if (row.some(x => x !== '')) rows.push(row);
+          row = [];
+        } else cell += ch;
+      }
+    }
+    row.push(cell.trim());
+    if (row.some(x => x !== '')) rows.push(row);
+    return { format: 'CSV', rows };
+  }
+
+  async function parseStudentImportFile(file) {
+    const ab = await file.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    // Magic bytes PK\x03\x04 -> arsip Excel .xlsx
+    if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+      return await parseXlsxBuffer(bytes);
+    }
+    // Deteksi file OLE2 binary lama (.xls BIFF8)
+    if (bytes.length >= 8 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+      throw new Error('Format .xls biner lama (Excel 97–2003) belum didukung langsung offline. Simpan ulang di Excel sebagai "Excel Workbook (.xlsx)" atau "CSV UTF-8".');
+    }
+    const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+    if (/<Workbook[\s>]/i.test(text) && /<Row[\s>]/i.test(text)) return parseSpreadsheetMlXml(text);
+    if (/<table[\s>]/i.test(text) && /<tr[\s>]/i.test(text)) return parseHtmlTableXls(text);
+    return parseCsvText(text);
+  }
+
+  function normHeaderKey(h) {
+    return String(h || '').toLowerCase().replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function mapRowsToStudents(rawRows, defaultKelompok) {
+    if (!rawRows || rawRows.length < 2) return [];
+    // Cari baris header terbaik pada 5 baris pertama
+    let headerIdx = 0, bestScore = -1;
+    const scanLimit = Math.min(5, rawRows.length);
+    for (let r = 0; r < scanLimit; r++) {
+      let score = 0;
+      (rawRows[r] || []).forEach(cell => {
+        const k = normHeaderKey(cell);
+        if (STUDENT_EXCEL_COLS.some(col => col.aliases.some(a => k === a || k.startsWith(a + ' (')))) score++;
+      });
+      if (score > bestScore) { bestScore = score; headerIdx = r; }
+    }
+
+    const colMap = {};
+    if (bestScore >= 1) {
+      (rawRows[headerIdx] || []).forEach((cell, idx) => {
+        const k = normHeaderKey(cell);
+        for (const col of STUDENT_EXCEL_COLS) {
+          if (colMap[col.key] != null) continue;
+          if (col.aliases.some(a => k === a || k.startsWith(a + ' (') || k.startsWith(a + '/'))) {
+            colMap[col.key] = idx; break;
+          }
+        }
+      });
+    } else {
+      // Fallback urutan kolom lama CSV jika header tidak dikenali
+      STUDENT_EXCEL_COLS.forEach((col, i) => { colMap[col.key] = i; });
+    }
+
+    const getVal = (row, key) => colMap[key] != null ? String(row[colMap[key]] || '').trim() : '';
+    const list = [];
+    for (let i = headerIdx + 1; i < rawRows.length; i++) {
+      const row = rawRows[i];
+      const nama = getVal(row, 'nama');
+      if (!nama) continue;
+      const isExample = /\(contoh\)/i.test(nama);
+      list.push({
+        isExample,
+        nama,
+        panggilan: getVal(row, 'panggilan') || nama.replace(/\s*\(contoh\)\s*/i, '').trim().split(/\s+/)[0],
+        nis: getVal(row, 'nis'),
+        nisn: getVal(row, 'nisn'),
+        jk: normalizeJkValue(getVal(row, 'jk')),
+        agama: getVal(row, 'agama') || 'Islam',
+        tempatLahir: getVal(row, 'tempatLahir'),
+        tglLahir: normalizeDateValue(getVal(row, 'tglLahir')),
+        kelompok: getVal(row, 'kelompok') || defaultKelompok,
+        ortu: getVal(row, 'ortu'),
+        alamat: getVal(row, 'alamat'),
+        tb: getVal(row, 'tb'),
+        bb: getVal(row, 'bb'),
+        lk: getVal(row, 'lk'),
+        penglihatan: getVal(row, 'penglihatan') || 'Baik',
+        pendengaran: getVal(row, 'pendengaran') || 'Baik',
+        gigi: getVal(row, 'gigi'),
+        catatanKesehatan: getVal(row, 'catatanKesehatan'),
+        kehadiran: {
+          s: Math.max(0, parseInt(getVal(row, 'sakit'), 10) || 0),
+          i: Math.max(0, parseInt(getVal(row, 'izin'), 10) || 0),
+          a: Math.max(0, parseInt(getVal(row, 'alpa'), 10) || 0)
+        }
+      });
+    }
+    return list;
+  }
+
+  function findExistingStudentMatch(rec) {
+    return state.data.students.find(s => {
+      if (rec.nisn && s.nisn && rec.nisn === s.nisn) return true;
+      return String(s.nama || '').trim().toLowerCase() === String(rec.nama || '').trim().toLowerCase();
+    }) || null;
+  }
+
+  function openStudentImportModal() {
+    openModal('Impor Data Murid (Excel / CSV)', `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="callout info">
+          <strong>Unduh template terlebih dahulu</strong> agar kolom sesuai otomatis. File <strong>Excel (.xlsx)</strong> dilengkapi <em>sheet</em> Petunjuk Pengisian, format Teks untuk NIS/NISN (angka nol di depan aman), serta <em>dropdown</em> pilihan Jenis Kelamin &amp; Agama.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="imp-dl-xlsx">↓ Unduh Template Excel (.xlsx)</button>
+          <button type="button" class="btn btn-sm" id="imp-dl-csv">↓ Unduh Template CSV (.csv)</button>
+        </div>
+        <div class="import-dropzone" id="imp-dropzone" role="button" tabindex="0">
+          <div style="font-size:14.5px;font-weight:700;color:var(--primary);margin-bottom:4px;">Klik untuk memilih file atau tarik &amp; lepas di sini</div>
+          <div style="font-size:12px;color:var(--text-muted);">Mendukung: <strong>Excel (.xlsx)</strong>, Excel XML/HTML (.xls/.xml), dan CSV (.csv)</div>
+        </div>
+        <div style="font-size:12px;color:var(--text-soft);line-height:1.55;">
+          <strong>Kolom yang dibaca otomatis:</strong> Nama Lengkap (*wajib), Panggilan, NIS, NISN, Jenis Kelamin (L/P), Agama, Tempat/Tanggal Lahir, Kelompok, Orang Tua/Wali, Alamat, TB, BB, LK, Penglihatan, Pendengaran, Gigi, Catatan Kesehatan, Sakit, Izin, Tanpa Keterangan.
+        </div>
+      </div>
+    `, `<button type="button" class="btn" id="imp-close">Tutup</button>`);
+    dlg.querySelector('#imp-dl-xlsx').onclick = downloadStudentTemplateXlsx;
+    dlg.querySelector('#imp-dl-csv').onclick = downloadStudentTemplateCsv;
+    dlg.querySelector('#imp-close').onclick = closeModal;
+
+    const dz = dlg.querySelector('#imp-dropzone');
+    const fileInput = document.getElementById('student-import-file');
+    dz.onclick = () => fileInput.click();
+    dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } };
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('dragover'); };
+    dz.ondragleave = () => dz.classList.remove('dragover');
+    dz.ondrop = e => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleStudentImportFile(f);
+    };
+  }
+
+  function openImportPreviewModal(format, records, fileName) {
+    const exampleCount = records.filter(r => r.isExample).length;
+    const matchCount = records.filter(r => !r.isExample && findExistingStudentMatch(r)).length;
+    const previewSlice = records.slice(0, 30);
+
+    openModal(`Pratinjau Impor — ${fileName}`, `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <span class="badge badge-teal">Format: ${escHtml(format)}</span>
+        <span class="badge badge-blue">Terdeteksi: ${records.length} baris murid</span>
+        ${exampleCount ? `<span class="badge badge-amber">Baris contoh: ${exampleCount}</span>` : ''}
+        ${matchCount ? `<span class="badge badge-gray">Cocok data lama: ${matchCount}</span>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+        ${exampleCount ? `<label class="check-row" style="font-size:12.5px;"><input type="checkbox" id="ip-skip-ex" checked> Lewati ${exampleCount} baris bertanda <strong>(Contoh)</strong></label>` : ''}
+        <div class="field">
+          <label>Penanganan data yang sama (berdasarkan NISN atau Nama Lengkap):</label>
+          <select id="ip-mode" style="font-size:12.5px;">
+            <option value="skip">Tambahkan yang baru &amp; lewati yang sudah ada (disarankan)</option>
+            <option value="update">Perbarui data murid yang cocok &amp; tambahkan yang baru</option>
+            <option value="all">Tambahkan semua baris sebagai murid baru</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:280px;overflow:auto;">
+        <table class="data" style="min-width:680px;">
+          <thead><tr><th>#</th><th>Nama Lengkap</th><th>NISN / NIS</th><th>L/P</th><th>Orang Tua / Wali</th><th>TB / BB / LK</th><th>S/I/A</th><th>Status</th></tr></thead>
+          <tbody>
+            ${previewSlice.map((r, i) => {
+              const matched = !r.isExample && Boolean(findExistingStudentMatch(r));
+              const badge = r.isExample
+                ? '<span class="badge badge-amber">Contoh</span>'
+                : (matched ? '<span class="badge badge-gray">Sudah Ada</span>' : '<span class="badge badge-green">Baru</span>');
+              return `<tr>
+                <td>${i + 1}</td>
+                <td><strong>${escHtml(r.nama)}</strong><div style="font-size:11px;color:var(--text-soft);">${escHtml(r.kelompok)} · ${escHtml(r.tglLahir || '-')}</div></td>
+                <td>${escHtml(r.nisn || '-')} / ${escHtml(r.nis || '-')}</td>
+                <td>${escHtml(r.jk === 'Laki-laki' ? 'L' : r.jk === 'Perempuan' ? 'P' : r.jk)}</td>
+                <td>${escHtml(r.ortu || '-')}</td>
+                <td>${escHtml(r.tb || '-')} / ${escHtml(r.bb || '-')} / ${escHtml(r.lk || '-')}</td>
+                <td>${r.kehadiran.s}/${r.kehadiran.i}/${r.kehadiran.a}</td>
+                <td>${badge}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${records.length > 30 ? `<div style="font-size:11.5px;color:var(--text-soft);margin-top:6px;">Menampilkan 30 dari ${records.length} baris pertama. Seluruh baris tetap akan diproses saat diimpor.</div>` : ''}
+    `, `<button type="button" class="btn" id="ip-cancel">Batal</button><button type="button" class="btn btn-primary" id="ip-apply">Impor Data Murid</button>`, true);
+
+    dlg.querySelector('#ip-cancel').onclick = closeModal;
+    dlg.querySelector('#ip-apply').onclick = () => {
+      const skipEx = dlg.querySelector('#ip-skip-ex') ? dlg.querySelector('#ip-skip-ex').checked : false;
+      const mode = dlg.querySelector('#ip-mode').value;
+      let added = 0, updated = 0, skipped = 0;
+
+      records.forEach(rec => {
+        if (skipEx && rec.isExample) { skipped++; return; }
+        const cleanRec = { ...rec };
+        delete cleanRec.isExample;
+        const ex = mode === 'all' ? null : findExistingStudentMatch(cleanRec);
+        if (ex) {
+          if (mode === 'skip') { skipped++; return; }
+          Object.assign(ex, {
+            ...cleanRec,
+            id: ex.id,
+            kehadiran: { ...cleanRec.kehadiran }
+          });
+          updated++;
+        } else {
+          const item = { id: uid('s'), ...cleanRec, kehadiran: { ...cleanRec.kehadiran } };
+          state.data.students.push(item);
+          if (!state.activeStudentId) state.activeStudentId = item.id;
+          added++;
+        }
+      });
+
+      saveData();
+      closeModal();
+      render();
+      const parts = [];
+      if (added) parts.push(`${added} baru`);
+      if (updated) parts.push(`${updated} diperbarui`);
+      if (skipped) parts.push(`${skipped} dilewati`);
+      toast(`Impor selesai: ${parts.join(', ') || 'tidak ada perubahan'}.`);
+    };
+  }
+
+  async function handleStudentImportFile(file) {
+    try {
+      const parsed = await parseStudentImportFile(file);
+      const records = mapRowsToStudents(parsed.rows, state.data.school.kelompok);
+      if (!records.length) {
+        return toast('Tidak ada baris data murid yang terbaca. Pastikan menggunakan template Excel/CSV yang benar.', true);
+      }
+      openImportPreviewModal(parsed.format, records, file.name);
+    } catch (err) {
+      toast(err && err.message ? err.message : 'File Excel/CSV gagal dibaca.', true);
+    }
+  }
+
   /* ================= MODAL & COMPARE ================= */
   const dlg = document.getElementById('dialog');
   function openModal(title, bodyHtml, footHtml = '', wide = false) {
@@ -1995,10 +2917,11 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     const tab = state.subTab.students || 'biodata';
     main.innerHTML = `
       <div class="page-head">
-        <div><h2>Data Murid &amp; Presensi</h2><p>Biodata lengkap, data tumbuh kembang &amp; kesehatan, impor/ekspor CSV, serta presensi.</p></div>
+        <div><h2>Data Murid &amp; Presensi</h2><p>Biodata lengkap, data tumbuh kembang &amp; kesehatan, impor/ekspor Excel (.xlsx) &amp; CSV, serta presensi.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn" id="st-imp">Impor CSV</button>
-          <button type="button" class="btn" id="st-exp">Ekspor CSV</button>
+          <button type="button" class="btn btn-soft" id="st-tpl">↓ Template Excel (.xlsx)</button>
+          <button type="button" class="btn" id="st-imp">↑ Impor Excel / CSV</button>
+          <button type="button" class="btn" id="st-exp">↓ Ekspor Excel (.xlsx)</button>
           <button type="button" class="btn btn-primary" id="st-add">+ Tambah Murid</button>
         </div>
       </div>
@@ -2009,18 +2932,21 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
       <div id="st-body"></div>
     `;
     main.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.subTab.students = b.dataset.tab; render(); });
-    main.querySelector('#st-imp').onclick = () => document.getElementById('csv-file').click();
-    main.querySelector('#st-exp').onclick = () => {
-      const h = 'nama,panggilan,nis,nisn,jk,agama,ortu,tb,bb,lk,sakit,izin,alpa\n';
-      const r = state.data.students.map(s => [s.nama,s.panggilan,s.nis,s.nisn,s.jk,s.agama,s.ortu,s.tb,s.bb,s.lk,s.kehadiran?.s||0,s.kehadiran?.i||0,s.kehadiran?.a||0].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
-      downloadBlob('data_murid_paud.csv', new Blob([h + r], { type: 'text/csv;charset=utf-8' }));
-      toast('CSV murid diunduh.');
-    };
+    main.querySelector('#st-tpl').onclick = downloadStudentTemplateXlsx;
+    main.querySelector('#st-imp').onclick = openStudentImportModal;
+    main.querySelector('#st-exp').onclick = exportStudentsXlsx;
     main.querySelector('#st-add').onclick = () => openStudentModal(null);
 
     const body = main.querySelector('#st-body');
     if (tab === 'biodata') {
-      body.innerHTML = `<div class="card"><div class="table-wrap"><table class="data">
+      body.innerHTML = `<div class="import-bar">
+        <span>Format lain yang didukung: <strong>Excel XML/HTML (.xls)</strong> &amp; <strong>CSV (.csv)</strong>. Gunakan template Excel agar NIK/NISN dan tanggal lahir tersimpan rapi.</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs" id="st-tpl-csv">Template CSV</button>
+          <button type="button" class="btn btn-xs" id="st-exp-csv">Ekspor CSV</button>
+        </div>
+      </div>
+      <div class="card"><div class="table-wrap"><table class="data">
         <thead><tr><th>Murid</th><th>NISN / NIS</th><th>TTL &amp; Orang Tua</th><th>TB / BB / LK</th><th>Aksi</th></tr></thead>
         <tbody>${state.data.students.map(s => `<tr>
           <td><strong>${escHtml(s.nama)}</strong><div style="font-size:11.5px;color:var(--text-soft);">${escHtml(s.jk)} · ${escHtml(s.agama || '-')}</div></td>
@@ -2030,6 +2956,8 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
           <td><div style="display:flex;gap:5px;"><button type="button" class="btn btn-xs" data-ed="${s.id}">Edit</button><button type="button" class="btn btn-xs btn-danger" data-dl="${s.id}">Hapus</button></div></td>
         </tr>`).join('')}</tbody>
       </table></div></div>`;
+      body.querySelector('#st-tpl-csv').onclick = downloadStudentTemplateCsv;
+      body.querySelector('#st-exp-csv').onclick = exportStudentsCsv;
       body.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openStudentModal(b.dataset.ed));
       body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
         confirmModal('Hapus Murid?', 'Data asesmen dan rapor murid ini akan dihapus.', () => {
@@ -2584,25 +3512,10 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     };
     r.readAsText(f); e.target.value = '';
   });
-  document.getElementById('csv-file').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = ev => {
-      const lines = String(ev.target.result || '').split(/\r?\n/).filter(Boolean);
-      let n = 0;
-      for (let i = 1; i < lines.length; i++) {
-        const c = lines[i].split(',').map(x => x.replace(/^"|"$/g, '').trim());
-        if (!c[0]) continue;
-        state.data.students.push({
-          id: uid('s'), nama: c[0], panggilan: c[1] || c[0].split(' ')[0], nis: c[2] || '', nisn: c[3] || '',
-          jk: c[4] || 'Perempuan', agama: c[5] || '', tempatLahir: '', tglLahir: '', kelompok: state.data.school.kelompok,
-          ortu: c[6] || '', alamat: '', tb: c[7] || '', bb: c[8] || '', lk: c[9] || '',
-          kehadiran: { s: parseInt(c[10],10)||0, i: parseInt(c[11],10)||0, a: parseInt(c[12],10)||0 }
-        }); n++;
-      }
-      saveData(); render(); toast(`${n} murid diimpor.`);
-    };
-    r.readAsText(f); e.target.value = '';
+  document.getElementById('student-import-file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) handleStudentImportFile(f);
   });
   document.getElementById('menu-toggle').onclick = () => {
     document.getElementById('sidebar').classList.toggle('open');
