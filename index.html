@@ -370,6 +370,25 @@
     color: var(--text-muted);
   }
 
+  /* Mini Preview Kop Surat di Pengaturan & Kop */
+  .kop-mini-preview {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 9px;
+    background: #FFFFFF;
+    padding: 14px 16px;
+    overflow-x: auto;
+    transition: opacity .15s, background .15s;
+  }
+  .kop-mini-preview.dimmed {
+    background: var(--surface-2);
+    opacity: .68;
+  }
+  .kop-mini-preview table {
+    width: 100% !important;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
   /* ================= A4 PAPER PREVIEW CONTAINER (LAYOUT PARITY) ================= */
   .preview-stage {
     background: #CBD5E1;
@@ -1238,6 +1257,52 @@
     return '<colgroup>' + widths.map(w => `<col style="width:${w}pt;" />`).join('') + '</colgroup>';
   }
 
+  // Mesin tunggal Kop Surat agar tampilan di Pratinjau Kop, PDF, & Word (.doc) selalu identik
+  function buildKopHeaderHTML(sc, W, FS, FF, imgSrcResolver) {
+    const resolveImg = imgSrcResolver || (u => u);
+    const hasLogo = Boolean(sc.logo);
+    const addressLine = [
+      sc.alamat,
+      sc.desa ? 'Kel. ' + sc.desa : '',
+      sc.kecamatan ? 'Kec. ' + sc.kecamatan : '',
+      sc.kabkota,
+      sc.provinsi,
+      sc.kodePos
+    ].filter(Boolean).join(', ');
+    const tblStyle = `width:${W}pt;border-collapse:collapse;table-layout:fixed;mso-table-layout-alt:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt;font-family:${FF};color:#111827;word-wrap:break-word;overflow-wrap:break-word;page-break-inside:avoid;break-inside:avoid;`;
+
+    if (hasLogo) {
+      const sideW = 54;
+      const midW = W - (sideW * 2);
+      return `<table class="kop-wrap" cellpadding="0" cellspacing="0" border="0" style="${tblStyle}">
+        ${colGroupPt([sideW, midW, sideW])}
+        <tr>
+          <td valign="middle" align="left" style="width:${sideW}pt;padding:0 4pt 5pt 0;border:none;border-bottom:1.5pt solid #1E293B;">
+            <img src="${resolveImg(sc.logo, 'logo_left')}" width="48" height="48" style="width:36pt;height:36pt;display:block;border:0;object-fit:contain;" alt="Logo" />
+          </td>
+          <td valign="middle" align="center" style="width:${midW}pt;padding:0 4pt 5pt 4pt;border:none;border-bottom:1.5pt solid #1E293B;text-align:center;">
+            <p style="margin:0 0 1.5pt 0;text-align:center;font-family:${FF};font-size:${FS + 2.5}pt;font-weight:bold;text-transform:uppercase;color:#111827;">${escHtml(sc.name)}</p>
+            ${(sc.npsn || sc.status) ? `<p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1}pt;font-weight:bold;color:#1E293B;">${escHtml([sc.status, sc.npsn ? 'NPSN: ' + sc.npsn : ''].filter(Boolean).join(' | '))}</p>` : ''}
+            <p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(addressLine)}</p>
+            ${sc.kontak ? `<p style="margin:0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(sc.kontak)}</p>` : ''}
+          </td>
+          <td valign="middle" style="width:${sideW}pt;padding:0;border:none;border-bottom:1.5pt solid #1E293B;">&nbsp;</td>
+        </tr>
+      </table>`;
+    }
+    return `<table class="kop-wrap" cellpadding="0" cellspacing="0" border="0" style="${tblStyle}">
+      ${colGroupPt([W])}
+      <tr>
+        <td align="center" style="width:${W}pt;padding:0 0 5pt 0;border:none;border-bottom:1.5pt solid #1E293B;text-align:center;">
+          <p style="margin:0 0 1.5pt 0;text-align:center;font-family:${FF};font-size:${FS + 2.5}pt;font-weight:bold;text-transform:uppercase;color:#111827;">${escHtml(sc.name)}</p>
+          ${(sc.npsn || sc.status) ? `<p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1}pt;font-weight:bold;color:#1E293B;">${escHtml([sc.status, sc.npsn ? 'NPSN: ' + sc.npsn : ''].filter(Boolean).join(' | '))}</p>` : ''}
+          <p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(addressLine)}</p>
+          ${sc.kontak ? `<p style="margin:0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(sc.kontak)}</p>` : ''}
+        </td>
+      </tr>
+    </table>`;
+  }
+
   function buildRaporDocHTML(murid, data, options) {
     options = options || {};
     const sc = data.school;
@@ -1283,45 +1348,9 @@
       </table>`;
     };
 
-    // 1. KOP SATUAN PENDIDIKAN (OPSIONAL — Default NONAKTIF agar sesuai Lampiran 10)
-    let kopHtml = '';
-    if (sc.showKop) {
-      const hasLogo = Boolean(sc.logo);
-      const addressLine = [sc.alamat, sc.desa ? 'Kel. ' + sc.desa : '', sc.kecamatan ? 'Kec. ' + sc.kecamatan : '', sc.kabkota, sc.provinsi, sc.kodePos].filter(Boolean).join(', ');
-      if (hasLogo) {
-        const sideW = 54;
-        const midW = W - (sideW * 2);
-        kopHtml = `
-        <table class="kop-wrap" cellpadding="0" cellspacing="0" border="0" style="${tblBase}page-break-inside:avoid;break-inside:avoid;">
-          ${colGroupPt([sideW, midW, sideW])}
-          <tr>
-            <td valign="middle" align="left" style="width:${sideW}pt;padding:0 4pt 5pt 0;border:none;border-bottom:1.5pt solid #1E293B;">
-              <img src="${imgSrcResolver(sc.logo, 'logo_left')}" width="48" height="48" style="width:36pt;height:36pt;display:block;border:0;object-fit:contain;" alt="Logo" />
-            </td>
-            <td valign="middle" align="center" style="width:${midW}pt;padding:0 4pt 5pt 4pt;border:none;border-bottom:1.5pt solid #1E293B;text-align:center;">
-              <p style="margin:0 0 1.5pt 0;text-align:center;font-family:${FF};font-size:${FS + 2.5}pt;font-weight:bold;text-transform:uppercase;color:#111827;">${escHtml(sc.name)}</p>
-              ${(sc.npsn || sc.status) ? `<p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1}pt;font-weight:bold;color:#1E293B;">${escHtml([sc.status, sc.npsn ? 'NPSN: ' + sc.npsn : ''].filter(Boolean).join(' | '))}</p>` : ''}
-              <p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(addressLine)}</p>
-              ${sc.kontak ? `<p style="margin:0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(sc.kontak)}</p>` : ''}
-            </td>
-            <td valign="middle" style="width:${sideW}pt;padding:0;border:none;border-bottom:1.5pt solid #1E293B;">&nbsp;</td>
-          </tr>
-        </table>${spacer(8)}`;
-      } else {
-        kopHtml = `
-        <table class="kop-wrap" cellpadding="0" cellspacing="0" border="0" style="${tblBase}page-break-inside:avoid;break-inside:avoid;">
-          ${colGroupPt([W])}
-          <tr>
-            <td align="center" style="width:${W}pt;padding:0 0 5pt 0;border:none;border-bottom:1.5pt solid #1E293B;text-align:center;">
-              <p style="margin:0 0 1.5pt 0;text-align:center;font-family:${FF};font-size:${FS + 2.5}pt;font-weight:bold;text-transform:uppercase;color:#111827;">${escHtml(sc.name)}</p>
-              ${(sc.npsn || sc.status) ? `<p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1}pt;font-weight:bold;color:#1E293B;">${escHtml([sc.status, sc.npsn ? 'NPSN: ' + sc.npsn : ''].filter(Boolean).join(' | '))}</p>` : ''}
-              <p style="margin:0 0 1pt 0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(addressLine)}</p>
-              ${sc.kontak ? `<p style="margin:0;text-align:center;font-family:${FF};font-size:${FS - 1.5}pt;color:#334155;">${escHtml(sc.kontak)}</p>` : ''}
-            </td>
-          </tr>
-        </table>${spacer(8)}`;
-      }
-    }
+    // 1. KOP SATUAN PENDIDIKAN (Bisa dicetak Dengan Kop atau Tanpa Kop; data kop tetap tersimpan)
+    const useKop = typeof options.showKop === 'boolean' ? options.showKop : Boolean(sc.showKop);
+    const kopHtml = useKop ? (buildKopHeaderHTML(sc, W, FS, FF, imgSrcResolver) + spacer(8)) : '';
 
     // 2. JUDUL LAPORAN (BERSIH TANPA BINGKAI)
     const titleHtml = sc.showTitle !== false ? `
@@ -1678,7 +1707,7 @@ ${cHtml}`;
   }
 
   /* ================= EXPORT WORD (.DOC WITH MHTML EMBEDDED IMAGES) ================= */
-  function exportWordDoc(muridList, filename, overrideFormat) {
+  function exportWordDoc(muridList, filename, overrideFormat, overrideShowKop) {
     const cfg = getRaporConfig(state.data, overrideFormat);
     const sc = state.data.school;
     const images = [];
@@ -1692,7 +1721,9 @@ ${cHtml}`;
       return loc;
     };
 
-    const bodyHtml = buildBatchRaporHTML(muridList, state.data, { format: overrideFormat, isWord: true, imgSrcResolver: resolver });
+    const docOpts = { format: overrideFormat, isWord: true, imgSrcResolver: resolver };
+    if (typeof overrideShowKop === 'boolean') docOpts.showKop = overrideShowKop;
+    const bodyHtml = buildBatchRaporHTML(muridList, state.data, docOpts);
     // Pisahkan penanda tag HTML & komentar kondisional Word agar parser/injector HTML tidak merusak template literal JS
     const cOpen = '<!-' + '-', cClose = '-' + '->';
     const oHtmlW = '<' + 'html xmlns:o="urn:schemas-microsoft-com:office:office"\nxmlns:w="urn:schemas-microsoft-com:office:word"\nxmlns="http://www.w3.org/TR/REC-html40">';
@@ -2749,6 +2780,7 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
   function renderDashboard(main) {
     const s = state.data.school;
     const isInt = s.reportFormat === 'terintegrasi';
+    const useKop = Boolean(s.showKop);
     const sts = state.data.students;
     const ready = sts.filter(m => state.data.reports[m.id]?.status === 'ready').length;
     const avgAbs = sts.length ? sts.reduce((a, m) => a + (m.kehadiran?.s||0) + (m.kehadiran?.i||0) + (m.kehadiran?.a||0), 0) / sts.length : 0;
@@ -2783,7 +2815,156 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
       </div>
 
       <div class="card">
-        <div class="card-title"><span>1. Format Rapor Resmi (Lampiran 10 PPA)</span><button type="button" class="btn btn-xs" id="sc-cmp">Bandingkan 2 Format</button></div>
+        <div class="card-title">
+          <span>Status Kop Surat Saat Cetak Rapor</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="seg-switch" style="padding:2px;">
+              <button type="button" class="seg-btn ${!useKop ? 'active' : ''}" id="dk-off" style="padding:5px 11px;font-size:12px;">Tanpa Kop</button>
+              <button type="button" class="seg-btn ${useKop ? 'active' : ''}" id="dk-on" style="padding:5px 11px;font-size:12px;">Dengan Kop</button>
+            </div>
+            <button type="button" class="btn btn-xs btn-soft" id="d-go-school">Atur Pengaturan &amp; Kop</button>
+          </div>
+        </div>
+        <p style="margin:0;font-size:12.5px;color:var(--text-muted);">
+          Saat ini rapor dicetak <strong>${useKop ? 'DENGAN Kop Surat Lembaga' : 'TANPA Kop Surat (polos sesuai contoh Lampiran 10)'}</strong>.
+          Seluruh data identitas lembaga, alamat, kontak, serta logo kop tetap tersimpan utuh dan dapat dinyalakan atau dimatikan kapan saja sebelum mencetak PDF maupun mengunduh Word (.doc).
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Progres Penyusunan Rapor Murid</span>
+          <span class="badge badge-teal">${ready} siap cetak · ${sts.length - ready} draf</span>
+        </div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Nama Murid</th><th>Kelompok</th><th>S / I / A</th><th>Status Rapor</th><th>Aksi Cepat</th></tr></thead>
+          <tbody>
+            ${!sts.length ? '<tr><td colspan="5" style="text-align:center;color:var(--text-soft);">Belum ada data murid.</td></tr>' : sts.map(m => {
+              const r = ensureReport(m.id);
+              const isReady = r.status === 'ready';
+              return `<tr>
+                <td><strong>${escHtml(m.nama)}</strong><div style="font-size:11.5px;color:var(--text-soft);">${escHtml(m.nik || m.nisn || '-')}</div></td>
+                <td>${escHtml(m.kelompok || s.kelompok)}</td>
+                <td>${m.kehadiran?.s||0} / ${m.kehadiran?.i||0} / ${m.kehadiran?.a||0}</td>
+                <td><span class="badge ${isReady ? 'badge-green' : 'badge-amber'}">${isReady ? 'Siap Cetak' : 'Draf'}</span></td>
+                <td><div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-xs" data-d-nar="${m.id}">Narasi</button>
+                  <button type="button" class="btn btn-xs btn-primary" data-d-pv="${m.id}">Pratinjau &amp; Cetak</button>
+                </div></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+
+    main.querySelector('#d-cmp').onclick = openCompareModal;
+    main.querySelector('#d-pv').onclick = () => { state.view = 'preview'; render(); };
+    main.querySelector('#bn-sep').onclick = () => { s.reportFormat = 'terpisah'; saveData(); render(); toast('Bentuk Terpisah aktif.'); };
+    main.querySelector('#bn-int').onclick = () => { s.reportFormat = 'terintegrasi'; saveData(); render(); toast('Bentuk Terintegrasi aktif.'); };
+    main.querySelector('#dk-off').onclick = () => { s.showKop = false; saveData(); render(); toast('Mode cetak: Tanpa Kop Surat (data kop tetap tersimpan).'); };
+    main.querySelector('#dk-on').onclick = () => { s.showKop = true; saveData(); render(); toast('Mode cetak: Dengan Kop Surat Lembaga.'); };
+    main.querySelector('#d-go-school').onclick = () => { state.view = 'school'; render(); };
+    main.querySelectorAll('[data-d-nar]').forEach(b => b.onclick = () => { state.activeStudentId = b.dataset.dNar; state.view = 'reports'; render(); });
+    main.querySelectorAll('[data-d-pv]').forEach(b => b.onclick = () => { state.activeStudentId = b.dataset.dPv; state.view = 'preview'; render(); });
+  }
+
+  /* ================= VIEW 2: PENGATURAN & KOP ================= */
+  function readSchoolFormInto(s, main) {
+    const val = id => main.querySelector(id)?.value;
+    const chk = id => main.querySelector(id)?.checked;
+    if (main.querySelector('#sc-rtitle')) s.reportTitle = val('#sc-rtitle').trim() || 'LAPORAN HASIL BELAJAR';
+    if (main.querySelector('#sc-idlbl')) s.idNumberLabel = val('#sc-idlbl');
+    if (main.querySelector('#opt-sep-pb')) s.sepPageBreak = Boolean(chk('#opt-sep-pb'));
+    if (main.querySelector('#opt-cc-t')) s.showCocoTitle = Boolean(chk('#opt-cc-t'));
+    if (main.querySelector('#opt-int-tbl')) s.intShowDplTable = Boolean(chk('#opt-int-tbl'));
+    if (main.querySelector('#opt-int-dpl')) s.showDplNoteInt = Boolean(chk('#opt-int-dpl'));
+    if (main.querySelector('#opt-ttl')) s.showTitle = Boolean(chk('#opt-ttl'));
+    if (main.querySelector('#opt-gr')) s.showGrowth = Boolean(chk('#opt-gr'));
+    if (main.querySelector('#opt-rf')) s.showReflection = Boolean(chk('#opt-rf'));
+    if (main.querySelector('#opt-dt')) s.showSignDate = Boolean(chk('#opt-dt'));
+    if (main.querySelector('#opt-pg')) s.showPageNum = Boolean(chk('#opt-pg'));
+    if (main.querySelector('#opt-sub')) s.showSubPoints = Boolean(chk('#opt-sub'));
+    if (main.querySelector('#ty-ff')) s.fontFamily = val('#ty-ff');
+    if (main.querySelector('#ty-fs')) s.fontSizePt = val('#ty-fs');
+    if (main.querySelector('#ty-lh')) s.lineHeight = val('#ty-lh');
+    if (main.querySelector('#ty-sh')) s.signSpacePt = val('#ty-sh');
+    if (main.querySelector('#ty-mg')) {
+      const mgSel = val('#ty-mg');
+      s.marginPreset = mgSel;
+      if (mgSel !== 'custom') {
+        const mv = clampMargin(mgSel, 15);
+        s.marginMm = String(mv);
+        s.mTop = mv; s.mRight = mv; s.mBottom = mv; s.mLeft = mv;
+      }
+    }
+    if (main.querySelector('#ty-cs')) s.colorScheme = val('#ty-cs');
+    if (main.querySelector('#ty-al')) s.textAlign = val('#ty-al');
+    if (main.querySelector('#sc-name')) s.name = val('#sc-name').trim() || s.name;
+    if (main.querySelector('#sc-status')) s.status = val('#sc-status').trim();
+    if (main.querySelector('#sc-npsn')) s.npsn = val('#sc-npsn').trim();
+    if (main.querySelector('#sc-alm')) s.alamat = val('#sc-alm').trim();
+    if (main.querySelector('#sc-desa')) s.desa = val('#sc-desa').trim();
+    if (main.querySelector('#sc-kec')) s.kecamatan = val('#sc-kec').trim();
+    if (main.querySelector('#sc-kab')) s.kabkota = val('#sc-kab').trim();
+    if (main.querySelector('#sc-prov')) s.provinsi = val('#sc-prov').trim();
+    if (main.querySelector('#sc-pos')) s.kodePos = val('#sc-pos').trim();
+    if (main.querySelector('#sc-knt')) s.kontak = val('#sc-knt').trim();
+    if (main.querySelector('#sc-kel')) s.kelompok = val('#sc-kel').trim();
+    if (main.querySelector('#sc-fase')) s.fase = val('#sc-fase').trim() || 'Fondasi';
+    if (main.querySelector('#sc-sem')) s.semester = val('#sc-sem');
+    if (main.querySelector('#sc-ta')) s.tahunAjaran = val('#sc-ta').trim();
+    if (main.querySelector('#sc-kota')) s.kotaRapor = val('#sc-kota').trim();
+    if (main.querySelector('#sc-tgl')) s.tanggalRapor = val('#sc-tgl');
+    if (main.querySelector('#sc-kep')) s.kepala = val('#sc-kep').trim();
+    if (main.querySelector('#sc-kep-nip')) s.kepalaNip = val('#sc-kep-nip').trim();
+    if (main.querySelector('#sc-guru')) s.guru = val('#sc-guru').trim();
+    if (main.querySelector('#sc-guru-nip')) s.guruNip = val('#sc-guru-nip').trim();
+  }
+
+  function renderSchool(main) {
+    const s = state.data.school;
+    const isInt = s.reportFormat === 'terintegrasi';
+    const useKop = Boolean(s.showKop);
+    const ff = s.fontFamily === 'Times New Roman' ? '"Times New Roman", Georgia, serif' : 'Arial, Helvetica, sans-serif';
+
+    main.innerHTML = `
+      <div class="page-head">
+        <div>
+          <h2>Pengaturan &amp; Kop Surat</h2>
+          <p>Atur identitas lembaga, logo kop, opsi cetak dengan/tanpa kop, format rapor, tipografi A4, serta penanda tangan.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="sc-cmp">Bandingkan 2 Format</button>
+          <button type="button" class="btn btn-primary" id="sc-save-top">Simpan Pengaturan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>1. Opsi Cetak Kop Surat pada Rapor</span>
+          <span class="badge ${useKop ? 'badge-green' : 'badge-gray'}">${useKop ? 'Aktif: Dengan Kop Surat' : 'Aktif: Tanpa Kop Surat'}</span>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:12px;">
+          <div class="format-card ${!useKop ? 'selected' : ''}" id="fc-kop-off">
+            <label class="check-row" style="font-weight:800;color:var(--primary);"><input type="radio" name="rkop" ${!useKop ? 'checked' : ''}> Cetak Tanpa Kop Surat (Lampiran 10)</label>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">Langsung menampilkan judul dan identitas murid seperti contoh resmi Lampiran 10 PPA. <strong>Seluruh data &amp; logo kop tetap tersimpan aman</strong> di bawah.</div>
+          </div>
+          <div class="format-card ${useKop ? 'selected' : ''}" id="fc-kop-on">
+            <label class="check-row" style="font-weight:800;color:var(--primary);"><input type="radio" name="rkop" ${useKop ? 'checked' : ''}> Cetak Dengan Kop Surat Lembaga</label>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">Menampilkan kop resmi (logo jika diunggah, nama lembaga, status/NPSN, alamat lengkap, dan kontak) di bagian atas Pratinjau, PDF, dan Word (.doc).</div>
+          </div>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--text-soft);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">
+          Pratinjau Kop Surat Tersimpan ${useKop ? '(Tampil saat cetak)' : '(Disembunyikan saat cetak — data tetap tersimpan)'}
+        </div>
+        <div class="kop-mini-preview ${useKop ? '' : 'dimmed'}">
+          ${buildKopHeaderHTML(s, 480, 9, ff)}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2. Format Rapor Resmi (Lampiran 10 PPA)</span></div>
         <div class="grid grid-2" style="margin-bottom:12px;">
           <div class="format-card ${!isInt ? 'selected' : ''}" id="fc-sep">
             <label class="check-row" style="font-weight:800;color:var(--primary);"><input type="radio" name="rfmt" ${!isInt ? 'checked' : ''}> Bentuk Terpisah (Pita Kokurikuler Tersendiri)</label>
@@ -2802,21 +2983,23 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
             <div class="field"><label>Nomor Identitas pada Rapor</label><select id="sc-idlbl"><option value="NIK" ${(s.idNumberLabel||'NIK')==='NIK'?'selected':''}>NIK (sesuai Lampiran 10)</option><option value="NISN / NIS" ${s.idNumberLabel==='NISN / NIS'?'selected':''}>NISN / NIS</option></select></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;justify-content:center;">
-            <label class="check-row"><input type="checkbox" id="opt-kop" ${s.showKop ? 'checked' : ''}> Tampilkan Kop Surat Lembaga (default nonaktif sesuai Lampiran 10)</label>
             <label class="check-row"><input type="checkbox" id="opt-ttl" ${s.showTitle !== false ? 'checked' : ''}> Tampilkan Judul Dokumen di Atas Identitas</label>
             <label class="check-row"><input type="checkbox" id="opt-rf" ${s.showReflection ? 'checked' : ''}> Tampilkan Refleksi Orangtua/Wali</label>
             <label class="check-row"><input type="checkbox" id="opt-dt" ${s.showSignDate !== false ? 'checked' : ''}> Tampilkan Kota &amp; Tanggal di Atas Tanda Tangan</label>
             <label class="check-row"><input type="checkbox" id="opt-gr" ${s.showGrowth ? 'checked' : ''}> Tambah Detail LK / Mata / Telinga / Gigi pada Info Anak</label>
+            <label class="check-row"><input type="checkbox" id="opt-sub" ${s.showSubPoints ? 'checked' : ''}> Tampilkan Poin Indikator Sub-elemen yang Muncul</label>
+            <label class="check-row"><input type="checkbox" id="opt-pg" ${s.showPageNum !== false ? 'checked' : ''}> Tampilkan Nomor Halaman (Hal. X / Y)</label>
           </div>
         </div>
-        <div class="callout info" style="margin-top:10px;">Default sudah disetel identik dengan <strong>Lampiran 10 PPA</strong> (pita judul biru muda rata tengah, identitas tanpa kotak, tanpa kop besar, bebas gambar ilustrasi, serta blok <strong>Informasi Perkembangan + Kehadiran + Tanda Tangan</strong> terikat utuh).</div>
       </div>
 
       <div class="card">
-        <div class="card-title">2. Tata Letak &amp; Tipografi A4 (Seragam di Pratinjau, PDF, &amp; Word)</div>
+        <div class="card-title">3. Tata Letak &amp; Tipografi A4 (Seragam di Pratinjau, PDF, &amp; Word)</div>
         <div class="grid grid-4">
           <div class="field"><label>Font Rapor</label><select id="ty-ff">${['Arial','Times New Roman'].map(f=>`<option ${s.fontFamily===f?'selected':''}>${f}</option>`).join('')}</select></div>
           <div class="field"><label>Ukuran Font Isi</label><select id="ty-fs">${['9','9.5','10','10.5'].map(f=>`<option value="${f}" ${String(s.fontSizePt)===f?'selected':''}>${f} pt</option>`).join('')}</select></div>
+          <div class="field"><label>Spasi Baris</label><select id="ty-lh">${['1.3','1.35','1.42','1.5'].map(f=>`<option value="${f}" ${String(s.lineHeight||'1.42')===f?'selected':''}>${f}</option>`).join('')}</select></div>
+          <div class="field"><label>Ruang Tanda Tangan</label><select id="ty-sh">${['30','38','46','54'].map(f=>`<option value="${f}" ${String(s.signSpacePt||'38')===f?'selected':''}>${f} pt</option>`).join('')}</select></div>
           <div class="field"><label>Margin A4 Seragam</label><select id="ty-mg">${['12','15','20'].map(m=>`<option value="${m}" ${String(s.marginPreset||s.marginMm)===m?'selected':''}>${m} mm</option>`).join('')}<option value="custom" ${s.marginPreset==='custom'?'selected':''}>Kustom (di Pratinjau)</option></select></div>
           <div class="field"><label>Tema Pita Header Rapor</label><select id="ty-cs"><option value="blue" ${(s.colorScheme||'blue')==='blue'?'selected':''}>Biru Muda Lampiran 10 (#D6E6F2)</option><option value="slate" ${s.colorScheme==='slate'?'selected':''}>Abu-Abu Profesional (#E2E8F0)</option><option value="bw" ${s.colorScheme==='bw'?'selected':''}>Formal Hitam-Putih (#EDEDED)</option></select></div>
           <div class="field"><label>Perataan Paragraf Narasi</label><select id="ty-al"><option value="justify" ${s.textAlign==='justify'?'selected':''}>Rata Kanan-Kiri (Justify)</option><option value="left" ${s.textAlign==='left'?'selected':''}>Rata Kiri (Left)</option></select></div>
@@ -2825,7 +3008,7 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
 
       <div class="grid grid-2" style="margin-top:14px;">
         <div class="card">
-          <div class="card-title">3. Identitas Lembaga &amp; Logo Kop</div>
+          <div class="card-title">4. Identitas Lembaga &amp; Logo Kop</div>
           <div class="grid grid-2">
             <div class="field" style="grid-column:1/-1;"><label>Nama Lembaga PAUD</label><input type="text" id="sc-name" value="${escHtml(s.name)}"></div>
             <div class="field"><label>Status / Akreditasi</label><input type="text" id="sc-status" value="${escHtml(s.status || '')}"></div>
@@ -2835,11 +3018,12 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
             <div class="field"><label>Kecamatan</label><input type="text" id="sc-kec" value="${escHtml(s.kecamatan)}"></div>
             <div class="field"><label>Kabupaten / Kota</label><input type="text" id="sc-kab" value="${escHtml(s.kabkota)}"></div>
             <div class="field"><label>Provinsi</label><input type="text" id="sc-prov" value="${escHtml(s.provinsi)}"></div>
-            <div class="field" style="grid-column:1/-1;"><label>Telepon / Email</label><input type="text" id="sc-knt" value="${escHtml(s.kontak)}"></div>
+            <div class="field"><label>Kode Pos</label><input type="text" id="sc-pos" value="${escHtml(s.kodePos || '')}"></div>
+            <div class="field"><label>Telepon / Email</label><input type="text" id="sc-knt" value="${escHtml(s.kontak)}"></div>
             <div class="field" style="grid-column:1/-1;">
               <label>Logo Satuan Pendidikan (Opsional, maks. 220px)</label>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                ${s.logo ? `<img src="${s.logo}" style="width:44px;height:44px;object-fit:contain;border:1px solid var(--border);padding:2px;" alt="Logo">` : '<span class="badge badge-gray">Tanpa logo (kop murni teks resmi)</span>'}
+                ${s.logo ? `<img src="${s.logo}" style="width:44px;height:44px;object-fit:contain;border:1px solid var(--border);padding:2px;background:#fff;" alt="Logo">` : '<span class="badge badge-gray">Tanpa logo (kop murni teks resmi)</span>'}
                 <input type="file" id="sc-logo-up" accept="image/*" style="max-width:210px;">
                 ${s.logo ? '<button type="button" class="btn btn-xs btn-danger" id="sc-logo-del">Hapus Logo</button>' : ''}
               </div>
@@ -2847,7 +3031,7 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
           </div>
         </div>
         <div class="card">
-          <div class="card-title">4. Periode &amp; Penanda Tangan</div>
+          <div class="card-title">5. Periode &amp; Penanda Tangan</div>
           <div class="grid grid-2">
             <div class="field"><label>Kelompok</label><input type="text" id="sc-kel" value="${escHtml(s.kelompok)}"></div>
             <div class="field"><label>Fase</label><input type="text" id="sc-fase" value="${escHtml(s.fase || 'Fondasi')}"></div>
@@ -2862,58 +3046,52 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
           </div>
         </div>
       </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-soft" id="sc-go-pv">Pratinjau &amp; Cetak Rapor &rarr;</button>
+        <button type="button" class="btn btn-primary" id="sc-save">Simpan Pengaturan</button>
+      </div>
     `;
 
-    main.querySelector('#sc-cmp').onclick = openCompareModal;
-    main.querySelector('#fc-sep').onclick = () => { s.reportFormat = 'terpisah'; saveData(true); render(); };
-    main.querySelector('#fc-int').onclick = () => { s.reportFormat = 'terintegrasi'; saveData(true); render(); };
-    main.querySelector('#sc-logo-up').onchange = e => {
-      if (e.target.files[0]) compressImage(e.target.files[0], 220, 0.85, url => { s.logo = url; saveData(); render(); toast('Logo satuan diunggah.'); });
+    const doSave = (msg) => {
+      readSchoolFormInto(s, main);
+      saveData();
+      toast(msg || 'Pengaturan, kop surat & format rapor disimpan.');
+      render();
     };
-    main.querySelector('#sc-logo-del')?.addEventListener('click', () => { s.logo = ''; saveData(); render(); toast('Logo dihapus; kop kembali murni teks.'); });
-    main.querySelector('#sc-save').onclick = () => {
-      s.reportTitle = main.querySelector('#sc-rtitle').value.trim() || 'LAPORAN HASIL BELAJAR';
-      s.idNumberLabel = main.querySelector('#sc-idlbl').value;
-      s.sepPageBreak = main.querySelector('#opt-sep-pb').checked;
-      s.showCocoTitle = main.querySelector('#opt-cc-t').checked;
-      s.intShowDplTable = main.querySelector('#opt-int-tbl').checked;
-      s.showDplNoteInt = main.querySelector('#opt-int-dpl').checked;
-      s.showKop = main.querySelector('#opt-kop').checked;
-      s.showTitle = main.querySelector('#opt-ttl').checked;
-      s.showGrowth = main.querySelector('#opt-gr').checked;
-      s.showReflection = main.querySelector('#opt-rf').checked;
-      s.showSignDate = main.querySelector('#opt-dt').checked;
-      s.fontFamily = main.querySelector('#ty-ff').value;
-      s.fontSizePt = main.querySelector('#ty-fs').value;
-      const mgSel = main.querySelector('#ty-mg').value;
-      s.marginPreset = mgSel;
-      if (mgSel !== 'custom') {
-        const mv = clampMargin(mgSel, 15);
-        s.marginMm = String(mv);
-        s.mTop = mv; s.mRight = mv; s.mBottom = mv; s.mLeft = mv;
-      }
-      s.colorScheme = main.querySelector('#ty-cs').value;
-      s.textAlign = main.querySelector('#ty-al').value;
-      s.name = main.querySelector('#sc-name').value.trim() || s.name;
-      s.status = main.querySelector('#sc-status').value.trim();
-      s.npsn = main.querySelector('#sc-npsn').value.trim();
-      s.alamat = main.querySelector('#sc-alm').value.trim();
-      s.desa = main.querySelector('#sc-desa').value.trim();
-      s.kecamatan = main.querySelector('#sc-kec').value.trim();
-      s.kabkota = main.querySelector('#sc-kab').value.trim();
-      s.provinsi = main.querySelector('#sc-prov').value.trim();
-      s.kontak = main.querySelector('#sc-knt').value.trim();
-      s.kelompok = main.querySelector('#sc-kel').value.trim();
-      s.fase = main.querySelector('#sc-fase').value.trim() || 'Fondasi';
-      s.semester = main.querySelector('#sc-sem').value;
-      s.tahunAjaran = main.querySelector('#sc-ta').value.trim();
-      s.kotaRapor = main.querySelector('#sc-kota').value.trim();
-      s.tanggalRapor = main.querySelector('#sc-tgl').value;
-      s.kepala = main.querySelector('#sc-kep').value.trim();
-      s.kepalaNip = main.querySelector('#sc-kep-nip').value.trim();
-      s.guru = main.querySelector('#sc-guru').value.trim();
-      s.guruNip = main.querySelector('#sc-guru-nip').value.trim();
-      saveData(); toast('Pengaturan & format rapor disimpan.'); render();
+
+    main.querySelector('#sc-cmp').onclick = openCompareModal;
+    main.querySelector('#fc-kop-off').onclick = () => {
+      readSchoolFormInto(s, main);
+      s.showKop = false;
+      saveData(true); render();
+      toast('Opsi cetak diubah ke Tanpa Kop (data kop tetap tersimpan).');
+    };
+    main.querySelector('#fc-kop-on').onclick = () => {
+      readSchoolFormInto(s, main);
+      s.showKop = true;
+      saveData(true); render();
+      toast('Opsi cetak diubah ke Dengan Kop Surat.');
+    };
+    main.querySelector('#fc-sep').onclick = () => { readSchoolFormInto(s, main); s.reportFormat = 'terpisah'; saveData(true); render(); };
+    main.querySelector('#fc-int').onclick = () => { readSchoolFormInto(s, main); s.reportFormat = 'terintegrasi'; saveData(true); render(); };
+    main.querySelector('#sc-logo-up').onchange = e => {
+      if (e.target.files[0]) compressImage(e.target.files[0], 220, 0.85, url => {
+        readSchoolFormInto(s, main);
+        s.logo = url; saveData(); render(); toast('Logo satuan diunggah.');
+      });
+    };
+    main.querySelector('#sc-logo-del')?.addEventListener('click', () => {
+      readSchoolFormInto(s, main);
+      s.logo = ''; saveData(); render(); toast('Logo dihapus; kop kembali murni teks.');
+    });
+    main.querySelector('#sc-save-top').onclick = () => doSave();
+    main.querySelector('#sc-save').onclick = () => doSave();
+    main.querySelector('#sc-go-pv').onclick = () => {
+      readSchoolFormInto(s, main);
+      saveData(true);
+      state.view = 'preview';
+      render();
     };
   }
 
@@ -3392,11 +3570,14 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     const student = getStudent();
     const sc = state.data.school;
     const mode = state.previewMode === 'active' ? sc.reportFormat : state.previewMode;
+    const useKop = Boolean(sc.showKop);
+    const kopTag = useKop ? 'DenganKop' : 'TanpaKop';
+    const kopLabel = useKop ? 'Dengan Kop Surat' : 'Tanpa Kop Surat';
     const cfg = getRaporConfig(state.data, mode === 'side-by-side' ? sc.reportFormat : mode);
     const guideCls = sc.showMarginGuide ? 'show-guide' : '';
 
     main.innerHTML = `<div class="page-head no-print">
-      <div><h2>Pratinjau &amp; Cetak Rapor A4</h2><p>Lebar konten terkunci eksak <strong>${cfg.printablePt}pt</strong> (margin ${cfg.mTop}/${cfg.mRight}/${cfg.mBottom}/${cfg.mLeft} mm) &mdash; bebas terpotong di PDF &amp; Word (.doc).</p></div>
+      <div><h2>Pratinjau &amp; Cetak Rapor A4</h2><p>Lebar konten terkunci eksak <strong>${cfg.printablePt}pt</strong> (margin ${cfg.mTop}/${cfg.mRight}/${cfg.mBottom}/${cfg.mLeft} mm) · <strong>${kopLabel}</strong> &mdash; bebas terpotong di PDF &amp; Word (.doc).</p></div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
         <button type="button" class="btn btn-sm" id="pv-doc">Unduh Word (.doc)</button>
         <button type="button" class="btn btn-sm" id="pv-doc-all">Unduh Word 1 Kelas (.doc)</button>
@@ -3406,11 +3587,19 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     </div>
 
     <div class="callout info no-print" style="margin-bottom:10px;">
-      <strong>Panduan simpan PDF agar tidak terpotong:</strong> Pilih Kertas <strong>A4</strong>, Skala <strong>100%</strong>, Margin <strong>Default</strong> (mengikuti pengaturan dokumen), dan nonaktifkan opsi <em>Header &amp; Footer</em> bawaan browser.
+      <strong>Panduan simpan PDF agar tidak terpotong:</strong> Pilih Kertas <strong>A4</strong>, Skala <strong>100%</strong>, Margin <strong>Default</strong>, dan nonaktifkan <em>Header &amp; Footer</em> bawaan browser. Pengaturan <strong>${kopLabel}</strong> berlaku sama pada Pratinjau, PDF, dan Word (.doc) tanpa menghapus data kop tersimpan.
     </div>
 
     <div class="card no-print" style="padding:10px 14px;margin-bottom:12px;">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div class="field" style="flex-direction:row;align-items:center;gap:6px;">
+          <label style="white-space:nowrap;font-size:12px;">Kop Surat:</label>
+          <div class="seg-switch" style="padding:2px;">
+            <button type="button" class="seg-btn ${!useKop?'active':''}" id="pv-kop-off" style="padding:4px 10px;font-size:11.5px;">Tanpa Kop</button>
+            <button type="button" class="seg-btn ${useKop?'active':''}" id="pv-kop-on" style="padding:4px 10px;font-size:11.5px;">Dengan Kop</button>
+          </div>
+          <button type="button" class="btn btn-xs" id="pv-edit-kop">Atur Kop</button>
+        </div>
         <div class="field" style="flex-direction:row;align-items:center;gap:6px;">
           <label style="white-space:nowrap;font-size:12px;">Margin A4:</label>
           <select id="pv-mp" style="width:auto;padding:4px 8px;font-size:12px;">
@@ -3427,6 +3616,18 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
           Kr:<input type="number" id="pm-l" min="8" max="30" value="${cfg.mLeft}" style="width:52px;padding:3px 5px;font-size:12px;">
         </div>` : ''}
         <div class="field" style="flex-direction:row;align-items:center;gap:6px;">
+          <label style="white-space:nowrap;font-size:12px;">Font:</label>
+          <select id="pv-ff" style="width:auto;padding:4px 8px;font-size:12px;">
+            ${['Arial','Times New Roman'].map(f=>`<option ${sc.fontFamily===f?'selected':''}>${f}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="flex-direction:row;align-items:center;gap:6px;">
+          <label style="white-space:nowrap;font-size:12px;">Ukuran:</label>
+          <select id="pv-fs" style="width:auto;padding:4px 8px;font-size:12px;">
+            ${['9','9.5','10','10.5'].map(f=>`<option value="${f}" ${String(sc.fontSizePt)===f?'selected':''}>${f} pt</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="flex-direction:row;align-items:center;gap:6px;">
           <label style="white-space:nowrap;font-size:12px;">Tema:</label>
           <select id="pv-cs" style="width:auto;padding:4px 8px;font-size:12px;">
             <option value="blue" ${(sc.colorScheme||'blue')==='blue'?'selected':''}>Biru Muda (Lamp. 10)</option>
@@ -3434,7 +3635,6 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
             <option value="bw" ${sc.colorScheme==='bw'?'selected':''}>Hitam-Putih</option>
           </select>
         </div>
-        <label class="check-row" style="font-size:12px;"><input type="checkbox" id="pv-kop" ${sc.showKop?'checked':''}> Kop Surat</label>
         <label class="check-row" style="font-size:12px;"><input type="checkbox" id="pv-guide" ${sc.showMarginGuide?'checked':''}> Garis Bantu Margin</label>
         <label class="check-row" style="font-size:12px;"><input type="checkbox" id="pv-sub" ${sc.showSubPoints?'checked':''}> Poin Sub-elemen</label>
         <label class="check-row" style="font-size:12px;"><input type="checkbox" id="pv-pg" ${sc.showPageNum!==false?'checked':''}> Nomor Halaman</label>
@@ -3459,9 +3659,9 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     <div class="preview-stage ${mode === 'side-by-side' ? 'sbs-mode' : ''}" id="pv-stage">
       ${!student ? '<p style="text-align:center;">Tidak ada murid terpilih.</p>' :
         mode === 'side-by-side'
-          ? `<div class="sbs-col"><div class="sbs-label">1. Deskripsi Kokurikuler Terpisah (Lampiran 10)</div><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: 'terpisah' })}</div></div></div>
-             <div class="sbs-col"><div class="sbs-label amber">2. Deskripsi Kokurikuler Terintegrasi (Lampiran 10)</div><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: 'terintegrasi' })}</div></div></div>`
-          : `<div class="paper-scaler" id="pv-scaler"><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: mode })}</div></div></div>`}
+          ? `<div class="sbs-col"><div class="sbs-label">1. Deskripsi Kokurikuler Terpisah (${kopLabel})</div><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: 'terpisah', showKop: useKop })}</div></div></div>
+             <div class="sbs-col"><div class="sbs-label amber">2. Deskripsi Kokurikuler Terintegrasi (${kopLabel})</div><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: 'terintegrasi', showKop: useKop })}</div></div></div>`
+          : `<div class="paper-scaler" id="pv-scaler"><div class="paper-a4 ${guideCls}" style="padding:${cfg.mTop}mm ${cfg.mRight}mm ${cfg.mBottom}mm ${cfg.mLeft}mm;"><div class="paper-guide-inner">${buildRaporDocHTML(student, state.data, { format: mode, showKop: useKop })}</div></div></div>`}
     </div>`;
 
     bindStudentSelector(main);
@@ -3469,11 +3669,13 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     main.querySelector('#pm-int').onclick = () => { state.previewMode = 'terintegrasi'; render(); };
     main.querySelector('#pm-sbs').onclick = () => { state.previewMode = 'side-by-side'; render(); };
     main.querySelector('#pv-zoom').onchange = e => { state.previewZoom = e.target.value; applyPreviewZoom(main); };
+    main.querySelector('#pv-kop-off').onclick = () => { sc.showKop = false; saveData(true); render(); toast('Pratinjau & cetak disetel: Tanpa Kop Surat.'); };
+    main.querySelector('#pv-kop-on').onclick = () => { sc.showKop = true; saveData(true); render(); toast('Pratinjau & cetak disetel: Dengan Kop Surat.'); };
+    main.querySelector('#pv-edit-kop').onclick = () => { state.view = 'school'; render(); };
     main.querySelector('#pv-mp').onchange = e => { sc.marginPreset = e.target.value; saveData(true); render(); };
-    main.querySelector('#pv-ff').onchange = e => { sc.fontFamily = e.target.value; saveData(true); render(); };
-    main.querySelector('#pv-fs').onchange = e => { sc.fontSizePt = e.target.value; saveData(true); render(); };
+    main.querySelector('#pv-ff')?.addEventListener('change', e => { sc.fontFamily = e.target.value; saveData(true); render(); });
+    main.querySelector('#pv-fs')?.addEventListener('change', e => { sc.fontSizePt = e.target.value; saveData(true); render(); });
     main.querySelector('#pv-cs').onchange = e => { sc.colorScheme = e.target.value; saveData(true); render(); };
-    main.querySelector('#pv-kop').onchange = e => { sc.showKop = e.target.checked; saveData(true); render(); };
     main.querySelector('#pv-guide').onchange = e => { sc.showMarginGuide = e.target.checked; saveData(true); render(); };
     main.querySelector('#pv-sub').onchange = e => { sc.showSubPoints = e.target.checked; saveData(true); render(); };
     main.querySelector('#pv-pg').onchange = e => { sc.showPageNum = e.target.checked; saveData(true); render(); };
@@ -3489,19 +3691,19 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     const activeFmt = mode === 'side-by-side' ? sc.reportFormat : mode;
     main.querySelector('#pv-pdf').onclick = () => {
       if (!student) return;
-      printViaIframe(buildRaporDocHTML(student, state.data, { format: activeFmt }), `Rapor_${student.nama}`);
+      printViaIframe(buildRaporDocHTML(student, state.data, { format: activeFmt, showKop: useKop }), `Rapor_${kopTag}_${student.nama}`);
     };
     main.querySelector('#pv-pdf-all').onclick = () => {
-      printViaIframe(buildBatchRaporHTML(state.data.students, state.data, { format: activeFmt }), `Rapor_1_Kelas`);
+      printViaIframe(buildBatchRaporHTML(state.data.students, state.data, { format: activeFmt, showKop: useKop }), `Rapor_1_Kelas_${kopTag}`);
     };
     main.querySelector('#pv-doc').onclick = () => {
       if (!student) return;
-      exportWordDoc([student], `Rapor_${activeFmt}_${student.nama.replace(/\s+/g,'_')}.doc`, activeFmt);
-      toast(`Rapor Word (.doc) format ${activeFmt.toUpperCase()} diunduh.`);
+      exportWordDoc([student], `Rapor_${activeFmt}_${kopTag}_${student.nama.replace(/\s+/g,'_')}.doc`, activeFmt, useKop);
+      toast(`Rapor Word (.doc) ${activeFmt.toUpperCase()} · ${kopLabel} diunduh.`);
     };
     main.querySelector('#pv-doc-all').onclick = () => {
-      exportWordDoc(state.data.students, `Rapor_1_Kelas_${activeFmt}.doc`, activeFmt);
-      toast(`Rapor Word 1 Kelas (.doc) diunduh.`);
+      exportWordDoc(state.data.students, `Rapor_1_Kelas_${activeFmt}_${kopTag}.doc`, activeFmt, useKop);
+      toast(`Rapor Word 1 Kelas (.doc) · ${kopLabel} diunduh.`);
     };
 
     if (mode !== 'side-by-side') applyPreviewZoom(main);
@@ -3533,58 +3735,132 @@ ${oBody}<div class="WordSection1">${bodyHtml}</div>${footerHtml}${cBody}${cHtml}
     saveData(); render(); toast(`Bentuk rapor: ${state.data.school.reportFormat.toUpperCase()}`);
   };
   document.getElementById('json-file').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
     const r = new FileReader();
     r.onload = ev => {
       try {
-        const p = JSON.parse(ev.target.result);
-        if (!p.school || !Array.isArray(p.students)) throw new Error();
-        state.data = { ...createDefaultData(), ...p, school: deepMerge(createDefaultData().school, p.school) };
-        state.activeStudentId = p.students[0]?.id || '';
-        saveData(); render(); toast('Data berhasil dipulihkan.');
-      } catch (err) { toast('Berkas JSON tidak valid.', true); }
+        const parsed = JSON.parse(String(ev.target.result || ''));
+        if (!parsed || !parsed.school || !Array.isArray(parsed.students)) {
+          return toast('Format file JSON backup tidak valid.', true);
+        }
+        const def = createDefaultData();
+        state.data = {
+          ...def,
+          ...parsed,
+          school: deepMerge(def.school, parsed.school),
+          tps: Array.isArray(parsed.tps) ? parsed.tps : def.tps,
+          students: parsed.students,
+          attendanceLogs: parsed.attendanceLogs && typeof parsed.attendanceLogs === 'object' ? parsed.attendanceLogs : {},
+          assessments: parsed.assessments && typeof parsed.assessments === 'object' ? parsed.assessments : {},
+          cocurricular: Array.isArray(parsed.cocurricular) ? parsed.cocurricular : def.cocurricular,
+          reports: parsed.reports && typeof parsed.reports === 'object' ? parsed.reports : {}
+        };
+        if (!state.data.students.some(s => s.id === state.activeStudentId)) {
+          state.activeStudentId = state.data.students[0]?.id || '';
+        }
+        if (!state.data.cocurricular.some(c => c.id === state.activeCocoId)) {
+          state.activeCocoId = state.data.cocurricular[0]?.id || '';
+        }
+        saveData();
+        render();
+        toast('Cadangan JSON berhasil dipulihkan.');
+      } catch (err) {
+        toast('File JSON gagal dibaca atau rusak.', true);
+      }
     };
-    r.readAsText(f); e.target.value = '';
+    r.onerror = () => toast('Gagal membaca file backup JSON.', true);
+    r.readAsText(f);
   });
+
+  // Listener impor data murid dari Excel (.xlsx/.xls) atau CSV
   document.getElementById('student-import-file').addEventListener('change', e => {
     const f = e.target.files[0];
     e.target.value = '';
     if (f) handleStudentImportFile(f);
   });
+
+  // Toggle Mode IFP (tampilan ramah layar sentuh)
+  document.getElementById('btn-ifp').onclick = () => {
+    const isIfp = document.body.getAttribute('data-display') === 'ifp';
+    document.body.setAttribute('data-display', isIfp ? 'standard' : 'ifp');
+    document.getElementById('btn-ifp').classList.toggle('active-toggle', !isIfp);
+    toast(!isIfp ? 'Mode IFP (layar sentuh) aktif.' : 'Kembali ke tampilan standar.');
+  };
+
+  // Toggle Layar Penuh dengan penanganan aman untuk browser/iframe
+  document.getElementById('btn-fullscreen').onclick = () => {
+    try {
+      if (!document.fullscreenElement) {
+        const p = document.documentElement.requestFullscreen?.();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => toast('Mode layar penuh dibatasi oleh browser/iframe.', true));
+        }
+      } else {
+        const p = document.exitFullscreen?.();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (err) {
+      toast('Fitur layar penuh tidak tersedia.', true);
+    }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('btn-fullscreen');
+    if (btn) btn.textContent = document.fullscreenElement ? 'Keluar Layar Penuh' : 'Layar Penuh';
+  });
+
+  // Navigasi drawer mobile
   document.getElementById('menu-toggle').onclick = () => {
     document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('menu-shade').classList.toggle('open');
   };
   document.getElementById('menu-shade').onclick = closeMobileMenu;
-  document.getElementById('btn-ifp').onclick = function() {
-    const on = document.body.getAttribute('data-display') !== 'ifp';
-    document.body.setAttribute('data-display', on ? 'ifp' : 'standard');
-    this.classList.toggle('active-toggle', on);
-    toast(on ? 'Mode IFP (layar sentuh) aktif.' : 'Mode tampilan standar aktif.');
-  };
-  document.getElementById('btn-fullscreen').onclick = () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    else document.exitFullscreen?.();
-  };
+
+  // Penyesuaian ulang skala pratinjau A4 saat ukuran layar berubah
+  let resizeTimer = null;
   window.addEventListener('resize', () => {
-    if (state.view === 'preview' && state.previewZoom === 'fit') applyPreviewZoom(document.getElementById('main'));
+    if (state.view !== 'preview') return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const main = document.getElementById('main');
+      if (main && state.previewMode !== 'side-by-side') applyPreviewZoom(main);
+    }, 120);
   });
 
+  /* ================= ROUTER / RENDER UTAMA ================= */
   function render() {
-    renderNav(); updateChrome();
+    renderNav();
+    updateChrome();
     const main = document.getElementById('main');
-    if (state.view === 'dashboard') renderDashboard(main);
-    else if (state.view === 'school') renderSchool(main);
-    else if (state.view === 'students') renderStudents(main);
-    else if (state.view === 'curriculum') renderCurriculum(main);
-    else if (state.view === 'assessment') renderAssessment(main);
-    else if (state.view === 'cocurricular') renderCocurricular(main);
-    else if (state.view === 'reports') renderReports(main);
-    else if (state.view === 'preview') renderPreview(main);
+    if (!main) return;
+    try {
+      switch (state.view) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'school': renderSchool(main); break;
+        case 'students': renderStudents(main); break;
+        case 'curriculum': renderCurriculum(main); break;
+        case 'assessment': renderAssessment(main); break;
+        case 'cocurricular': renderCocurricular(main); break;
+        case 'reports': renderReports(main); break;
+        case 'preview': renderPreview(main); break;
+        default: state.view = 'dashboard'; renderDashboard(main); break;
+      }
+    } catch (err) {
+      main.innerHTML = `<div class="callout amber"><strong>Terjadi kendala saat menampilkan halaman:</strong> ${escHtml(err && err.message ? err.message : String(err))}</div>`;
+    }
   }
 
-  loadData();
-  render();
+  /* ================= INISIALISASI APLIKASI ================= */
+  try {
+    loadData();
+    render();
+  } catch (err) {
+    const main = document.getElementById('main');
+    if (main) {
+      main.innerHTML = `<div class="callout amber"><strong>Terjadi kendala saat memuat aplikasi:</strong> ${escHtml(err && err.message ? err.message : String(err))}</div>`;
+    }
+  }
 })();
 </script>
 </body>
